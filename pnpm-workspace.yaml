@@ -3,6 +3,7 @@ packages:
   - web
   - contracts
   - extension
+  - ui
 
 catalog:
   "@ismou-workspace/app-client": ^0.1.0
