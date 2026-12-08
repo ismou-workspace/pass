@@ -1,0 +1,220 @@
+import type { LiveTopic } from '@ismou-workspace/contracts';
+import { z } from 'zod';
+
+/*
+ * Contract between Pass' clients (its web client, its browser extension) and its API. The server
+ * keeps what the clients encrypted (`Encrypted`) and never reads it: what it can see is listed
+ * here, field by field.
+ */
+
+/** Route patterns of the Pass API. */
+export const PASS_API_PATHS = {
+  /**
+   * GET → `VaultKey` (404 before the vault is set up); POST `VaultKeyInput` → 201 `VaultKey` (409
+   * once set up); PUT `VaultKeyUpdate` → `VaultKey` (a new master password or recovery key; 409
+   * when the revision read is no longer the stored one); DELETE → 204: deletes the whole vault
+   * (keys, vaults, items, settings, PINs), to start over.
+   */
+  vaultKey: '/api/vault-key',
+  /** GET → `Vault[]`; POST `VaultInput` → 201 `Vault`. */
+  vaults: '/api/vaults',
+  /**
+   * PUT `VaultUpdate` → `Vault`; DELETE → 204: the vault goes, its items to the trash.
+   */
+  vault: '/api/vaults/:vaultId',
+  /** GET → `Item[]`, every item of the account, the trash included; POST `ItemInput` → 201 `Item`. */
+  items: '/api/items',
+  /** POST `ItemImport` → 201 `Item[]`: many items at once (an import). */
+  itemsImport: '/api/items/import',
+  /** PUT `ItemUpdate` → `Item`; DELETE → 204, for good. */
+  item: '/api/items/:itemId',
+  /** DELETE → 204: deletes every item of the trash, for good. */
+  trash: '/api/trash',
+  /** GET → `Settings`; PUT `SettingsInput` → `Settings`. */
+  settings: '/api/settings',
+  /**
+   * POST `UnlockKeyInput` → 201 `UnlockKeySecret`: a device sets a PIN; DELETE → 204: forgets
+   * every device's PIN.
+   */
+  unlockKeys: '/api/unlock-keys',
+  /** DELETE → 204: forgets one device's PIN. */
+  unlockKey: '/api/unlock-keys/:unlockKeyId',
+  /**
+   * POST `UnlockKeyAttempt` → `UnlockKeySecret` when the PIN's verifier is right; 403 when it is
+   * wrong; 404 once forgotten (after `UNLOCK_KEY_MAX_ATTEMPTS` wrong ones).
+   */
+  unlockKeySecret: '/api/unlock-keys/:unlockKeyId/secret',
+} as const;
+
+/**
+ * The topics of Pass' live updates: the server reports them on every write, and they are the
+ * roots of the clients' query keys.
+ */
+export const PASS_TOPICS = {
+  /** The account's keys (`VaultKey`): set up, a new master password, deleted. */
+  vaultKey: 'vault-key',
+  vaults: 'vaults',
+  items: 'items',
+  settings: 'settings',
+} as const satisfies Record<string, LiveTopic>;
+
+/** How long a blob may be: an item, its note and passkeys included. */
+export const ENCRYPTED_MAX_LENGTH = 200_000;
+export const ITEMS_MAX = 20_000;
+export const VAULTS_MAX = 100;
+export const IMPORT_MAX = 5_000;
+/** Wrong PINs a device gets before its PIN is forgotten (the master password unlocks then). */
+export const UNLOCK_KEY_MAX_ATTEMPTS = 5;
+export const UNLOCK_KEYS_MAX = 20;
+/** How long items stay in the trash before the server deletes them. */
+export const TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+const Base64UrlSchema = z.string().regex(/^[A-Za-z0-9_-]*$/);
+
+/**
+ * Something a client encrypted (AES-256-GCM): `v1.<IV>.<ciphertext and tag>`, base64url. The
+ * server stores it as it is.
+ */
+export const EncryptedSchema = z
+  .string()
+  .max(ENCRYPTED_MAX_LENGTH)
+  .regex(/^v1\.[A-Za-z0-9_-]{16}\.[A-Za-z0-9_-]{22,}$/, 'Expected an encrypted value');
+
+export type Encrypted = z.infer<typeof EncryptedSchema>;
+
+export const RevisionSchema = z.number().int().min(0);
+
+/**
+ * How a master password becomes a key: Argon2id, with what it costs. Clients refuse anything
+ * cheaper than `KDF_MINIMUM` (a server can't weaken it).
+ */
+export const KdfSchema = z.object({
+  algorithm: z.literal('argon2id'),
+  /** Memory, in KiB. */
+  memoryKiB: z
+    .number()
+    .int()
+    .min(1)
+    .max(4 * 1024 * 1024),
+  iterations: z.number().int().min(1).max(100),
+  parallelism: z.number().int().min(1).max(16),
+});
+
+export type Kdf = z.infer<typeof KdfSchema>;
+
+const KeyWrapsSchema = z.object({
+  kdf: KdfSchema,
+  /** The master password's salt: 16 random bytes, base64url. */
+  salt: Base64UrlSchema.length(22),
+  /** The vault key, encrypted with the key the master password derives. */
+  byPassword: EncryptedSchema,
+  /** The vault key, encrypted with the recovery key. */
+  byRecovery: EncryptedSchema,
+});
+
+export const VaultKeyInputSchema = KeyWrapsSchema;
+export type VaultKeyInput = z.infer<typeof VaultKeyInputSchema>;
+
+export const VaultKeyUpdateSchema = KeyWrapsSchema.extend({ revision: RevisionSchema });
+export type VaultKeyUpdate = z.infer<typeof VaultKeyUpdateSchema>;
+
+/** The account's vault key, as stored: wrapped twice, never in the clear. */
+export const VaultKeySchema = KeyWrapsSchema.extend({
+  revision: RevisionSchema,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export type VaultKey = z.infer<typeof VaultKeySchema>;
+
+/** Ids are chosen by the client: each blob is bound to its id before it is sent. */
+export const RecordIdSchema = z.uuid();
+
+/** A vault: a group of items, its name and colour encrypted. */
+export const VaultSchema = z.object({
+  id: RecordIdSchema,
+  content: EncryptedSchema,
+  revision: RevisionSchema,
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export type Vault = z.infer<typeof VaultSchema>;
+
+export const VaultInputSchema = z.object({ id: RecordIdSchema, content: EncryptedSchema });
+export type VaultInput = z.infer<typeof VaultInputSchema>;
+
+export const VaultUpdateSchema = z.object({ content: EncryptedSchema, revision: RevisionSchema });
+export type VaultUpdate = z.infer<typeof VaultUpdateSchema>;
+
+/**
+ * An item (a login, a card, an identity, a note): everything it holds is encrypted, but its vault
+ * and when it was put in the trash (the server empties the trash).
+ */
+export const ItemSchema = z.object({
+  id: RecordIdSchema,
+  vaultId: RecordIdSchema,
+  content: EncryptedSchema,
+  revision: RevisionSchema,
+  trashedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+
+export type Item = z.infer<typeof ItemSchema>;
+
+export const ItemInputSchema = z.object({
+  id: RecordIdSchema,
+  vaultId: RecordIdSchema,
+  content: EncryptedSchema,
+});
+
+export type ItemInput = z.infer<typeof ItemInputSchema>;
+
+export const ItemImportSchema = z.object({
+  items: z.array(ItemInputSchema).min(1).max(IMPORT_MAX),
+});
+export type ItemImport = z.infer<typeof ItemImportSchema>;
+
+/** What changes: its content, its vault, whether it is in the trash. */
+export const ItemUpdateSchema = z.object({
+  revision: RevisionSchema,
+  content: EncryptedSchema.optional(),
+  vaultId: RecordIdSchema.optional(),
+  trashed: z.boolean().optional(),
+});
+
+export type ItemUpdate = z.infer<typeof ItemUpdateSchema>;
+
+/** The account's settings, encrypted; `content: null` before any was saved. */
+export const SettingsSchema = z.object({
+  content: EncryptedSchema.nullable(),
+  revision: RevisionSchema,
+});
+
+export type Settings = z.infer<typeof SettingsSchema>;
+
+export const SettingsInputSchema = z.object({ content: EncryptedSchema, revision: RevisionSchema });
+export type SettingsInput = z.infer<typeof SettingsInputSchema>;
+
+/**
+ * Unlocking with a PIN. The device keeps the vault key encrypted with a key made of its PIN and
+ * of a secret the server keeps; the server gives the secret only to whoever proves the PIN (its
+ * verifier, derived from it) and forgets it after a few wrong tries. Neither side alone can
+ * decrypt: the server never sees the device's blob, the device can't try PINs without the server.
+ */
+const VerifierSchema = Base64UrlSchema.length(43);
+
+export const UnlockKeyInputSchema = z.object({ verifier: VerifierSchema });
+export type UnlockKeyInput = z.infer<typeof UnlockKeyInputSchema>;
+
+export const UnlockKeyAttemptSchema = z.object({ verifier: VerifierSchema });
+export type UnlockKeyAttempt = z.infer<typeof UnlockKeyAttemptSchema>;
+
+export const UnlockKeySecretSchema = z.object({
+  id: RecordIdSchema,
+  /** 32 random bytes, base64url. */
+  secret: Base64UrlSchema.length(43),
+});
+
+export type UnlockKeySecret = z.infer<typeof UnlockKeySecretSchema>;

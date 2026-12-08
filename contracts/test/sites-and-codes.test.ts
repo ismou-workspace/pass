@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import {
+  type DecryptedItem,
+  emptyItemContent,
+  formatTotpCode,
+  loginsForSite,
+  matchesSearch,
+  matchSite,
+  siteOf,
+  siteTitle,
+  totpCode,
+} from '../src/vault/index.ts';
+
+describe('matching sites', () => {
+  it('matches the same host best, then the same registrable domain', () => {
+    expect(matchSite('https://login.example.com/path', 'https://login.example.com/other')).toBe(2);
+    expect(matchSite('example.com', 'https://accounts.example.com/sign-in')).toBe(1);
+    expect(matchSite('https://example.co.uk', 'https://shop.example.co.uk')).toBe(1);
+    expect(matchSite('example.com', 'https://example.com.evil.net')).toBe(0);
+    expect(matchSite('https://a.github.io', 'https://b.github.io')).toBe(0);
+  });
+
+  it('matches addresses and local names on their exact host and port', () => {
+    expect(matchSite('http://192.168.1.1', 'http://192.168.1.1/admin')).toBe(2);
+    expect(matchSite('http://192.168.1.1', 'http://192.168.1.2')).toBe(0);
+    expect(matchSite('http://localhost:3000', 'http://localhost:3000/x')).toBe(2);
+    expect(matchSite('http://localhost:3000', 'http://localhost:4000/x')).toBe(0);
+    expect(siteOf('localhost:3000')?.origin).toBe('https://localhost:3000');
+  });
+
+  it('ignores what is not the web', () => {
+    expect(siteOf('ftp://example.com')).toBeUndefined();
+    expect(siteOf('')).toBeUndefined();
+    expect(siteOf('android://com.example.app')).toBeUndefined();
+  });
+
+  it('lists the logins of a page, exact hosts first, none from the trash', () => {
+    const login = (id: string, urls: string[], trashedAt: string | null = null): DecryptedItem => ({
+      id,
+      vaultId: 'v',
+      revision: 0,
+      trashedAt,
+      createdAt: '',
+      updatedAt: '',
+      content: { ...emptyItemContent('login'), title: id, urls },
+    });
+    const items = [
+      login('domain', ['example.com']),
+      login('host', ['https://app.example.com']),
+      login('other', ['other.com']),
+      login('trashed', ['app.example.com'], '2026-01-01T00:00:00.000Z'),
+    ];
+    expect(loginsForSite(items, 'https://app.example.com/sign-in').map(({ id }) => id)).toEqual([
+      'host',
+      'domain',
+    ]);
+  });
+
+  it('names a new login after its site', () => {
+    expect(siteTitle('https://accounts.github.com/login')).toBe('Github');
+  });
+});
+
+describe('second-factor codes', () => {
+  // RFC 6238's test secret ("12345678901234567890"), SHA-1, 6 digits.
+  const SECRET = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+
+  it("follows RFC 6238's vectors, from a secret or an otpauth URI", () => {
+    expect(totpCode(SECRET, 59_000)?.code).toBe('287082');
+    expect(totpCode(SECRET.toLowerCase().replace(/(.{4})/g, '$1 '), 1_111_111_109_000)?.code).toBe(
+      '081804',
+    );
+    const uri = `otpauth://totp/Example:ada?secret=${SECRET}&issuer=Example&period=30&digits=6`;
+    expect(totpCode(uri, 59_000)).toEqual({ code: '287082', period: 30, remainingMs: 1_000 });
+  });
+
+  it('refuses what is no secret', () => {
+    expect(totpCode('not a secret!')).toBeUndefined();
+    expect(totpCode('otpauth://hotp/x?secret=GEZDGNBV&counter=1')).toBeUndefined();
+  });
+
+  it('shows codes in two halves', () => {
+    expect(formatTotpCode('123456')).toBe('123 456');
+  });
+});
+
+describe('searching items', () => {
+  it('finds every word, without accents or case', () => {
+    const content = {
+      ...emptyItemContent('login'),
+      title: 'Société Générale',
+      username: 'ada',
+      urls: ['particuliers.sg.fr'],
+    };
+    expect(matchesSearch(content, 'societe ada')).toBe(true);
+    expect(matchesSearch(content, 'SG.FR')).toBe(true);
+    expect(matchesSearch(content, 'grace')).toBe(false);
+  });
+});

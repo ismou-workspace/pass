@@ -1,0 +1,7 @@
+{
+  "id": "pass",
+  "name": "Pass",
+  "description": "Your passwords, codes and passkeys, end-to-end encrypted, filled in by its browser extension.",
+  "version": "0.1.0",
+  "icon": "icon.svg"
+}

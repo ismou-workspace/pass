@@ -1,0 +1,91 @@
+import { parse } from 'tldts';
+import type { DecryptedItem, LoginContent } from './items.ts';
+
+/** A web address, as matching compares it. */
+export interface Site {
+  /** `https://login.example.com` (with its port, when it has one). */
+  origin: string;
+  /** `login.example.com`. */
+  hostname: string;
+  /** The registrable domain (`example.com`), `null` for an IP address or a local name. */
+  domain: string | null;
+  /** The domain without its public suffix (`example`): a name for a new login. */
+  name: string;
+}
+
+/**
+ * The site of an address people typed or a page's (`example.com`, `https://…`), `undefined` for
+ * anything but the web.
+ */
+export function siteOf(address: string): Site | undefined {
+  const value = address.trim();
+  if (!value) return undefined;
+  let url: URL;
+  try {
+    // `localhost:3000` has no scheme: only `scheme://` names one.
+    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+  } catch {
+    return undefined;
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  if (!url.hostname) return undefined;
+  // Private suffixes too: `a.github.io` and `b.github.io` are different people's sites.
+  const parsed = parse(url.hostname, { allowPrivateDomains: true });
+  const domain = parsed.isIp ? null : parsed.domain;
+  return {
+    origin: url.origin,
+    hostname: url.hostname,
+    domain,
+    name: parsed.domainWithoutSuffix || url.hostname,
+  };
+}
+
+function portOf(origin: string): string {
+  return new URL(origin).port;
+}
+
+/**
+ * How well a saved address matches a page: 2 the same host (and port), 1 the same registrable
+ * domain (`login.example.com` for `example.com`), 0 not at all. IP addresses and local names
+ * match their exact host only.
+ */
+export function matchSite(saved: string, page: string | Site): 0 | 1 | 2 {
+  const a = siteOf(saved);
+  const b = typeof page === 'string' ? siteOf(page) : page;
+  if (!a || !b) return 0;
+  if (a.hostname === b.hostname) return portOf(a.origin) === portOf(b.origin) ? 2 : 0;
+  return a.domain && a.domain === b.domain ? 1 : 0;
+}
+
+/** How well a login matches a page: its best address. */
+export function matchLogin(content: LoginContent, page: string | Site): number {
+  let best = 0;
+  for (const url of content.urls) best = Math.max(best, matchSite(url, page));
+  return best;
+}
+
+/** The logins of a page (none in the trash), the best matches first. */
+export function loginsForSite(items: readonly DecryptedItem[], page: string): DecryptedItem[] {
+  const site = siteOf(page);
+  if (!site) return [];
+  return items
+    .flatMap((item) => {
+      if (item.trashedAt || item.content.type !== 'login') return [];
+      const score = matchLogin(item.content, site);
+      return score > 0 ? [{ item, score }] : [];
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ item }) => item);
+}
+
+/** A title for a new login of a site: `Example` for `login.example.com`. */
+export function siteTitle(address: string): string {
+  const site = siteOf(address);
+  if (!site) return address;
+  return site.name.charAt(0).toUpperCase() + site.name.slice(1);
+}
+
+/** The host a page's address names (`login.example.com`), for showing and for the never-save list. */
+export function hostOf(address: string): string {
+  return siteOf(address)?.hostname ?? '';
+}
