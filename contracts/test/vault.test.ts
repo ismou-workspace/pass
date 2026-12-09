@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { EncryptedSchema, type VaultKey } from '../src/index.ts';
 import {
   AAD,
+  DEFAULT_SETTINGS,
   DecryptionError,
   decryptItem,
   decryptJson,
+  decryptSettings,
   emptyItemContent,
   encryptItemContent,
   encryptJson,
@@ -149,6 +151,22 @@ describe('encrypted records', () => {
       { password: 'one', changedAt: NOW },
     ]);
     expect(withPasswordHistory(after, after)).toBe(after);
+  });
+});
+
+describe('the settings', () => {
+  it('stand in as defaults when what was saved cannot be read, keeping its revision', async () => {
+    const key = await importVaultKey(randomBytes(32));
+    const other = await importVaultKey(randomBytes(32));
+    const saved = await encryptJson(other, { ...DEFAULT_SETTINGS, siteIcons: false }, AAD.settings);
+    expect(await decryptSettings(key, { content: saved, revision: 7 })).toEqual({
+      content: DEFAULT_SETTINGS,
+      revision: 7,
+    });
+    const own = await encryptJson(key, { ...DEFAULT_SETTINGS, siteIcons: false }, AAD.settings);
+    expect((await decryptSettings(key, { content: own, revision: 8 })).content.siteIcons).toBe(
+      false,
+    );
   });
 });
 

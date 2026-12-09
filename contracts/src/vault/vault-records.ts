@@ -1,5 +1,5 @@
 import type { Encrypted, Item, Settings, Vault } from '../pass-api.ts';
-import { AAD, decryptJson, encryptJson } from './crypto.ts';
+import { AAD, DecryptionError, decryptJson, encryptJson } from './crypto.ts';
 import {
   compareItems,
   type DecryptedItem,
@@ -86,17 +86,27 @@ export interface DecryptedSettings {
   revision: number;
 }
 
-/** The settings, their defaults when none were saved yet. */
+/**
+ * The settings, their defaults when none were saved yet, or when what was saved can't be read
+ * (another key's, a damaged record): never a vault stuck without settings nor able to save
+ * them. Their revision stays, so the next change replaces the unreadable record. A server could
+ * reset them so, as it could by dropping them: they hold preferences, never secrets.
+ */
 export async function decryptSettings(
   key: CryptoKey,
   settings: Settings,
 ): Promise<DecryptedSettings> {
-  return {
-    revision: settings.revision,
-    content: settings.content
-      ? await decryptJson(key, settings.content, AAD.settings, SettingsContentSchema)
-      : DEFAULT_SETTINGS,
-  };
+  if (!settings.content) return { revision: settings.revision, content: DEFAULT_SETTINGS };
+  try {
+    return {
+      revision: settings.revision,
+      content: await decryptJson(key, settings.content, AAD.settings, SettingsContentSchema),
+    };
+  } catch (error) {
+    if (!(error instanceof DecryptionError)) throw error;
+    console.warn('The saved settings could not be read: the defaults stand in for them.');
+    return { revision: settings.revision, content: DEFAULT_SETTINGS };
+  }
 }
 
 export function encryptSettings(key: CryptoKey, content: SettingsContent): Promise<Encrypted> {
