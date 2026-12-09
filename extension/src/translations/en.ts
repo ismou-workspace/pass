@@ -6,6 +6,7 @@ export const en = {
     lock: 'Lock',
     back: 'Back',
     settings: 'Settings',
+    more: 'More',
     generator: 'Generator',
     newLogin: 'New login',
   },

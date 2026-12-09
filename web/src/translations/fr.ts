@@ -241,6 +241,9 @@ export const fr: Translation<PassMessages> = {
       neverSave: "Jamais proposé d'enregistrer sur",
       neverSaveEmpty: "Pass propose d'enregistrer les identifiants partout.",
       removeSite: (site: string) => `Proposer de nouveau d'enregistrer sur ${site}`,
+      siteIcons: 'Afficher les icônes des sites',
+      siteIconsHint:
+        'Le serveur de Pass les récupère, si bien que les sites ne vous voient pas : il connaît alors le nom des sites de vos identifiants, rien d’autre.',
       saved: 'Enregistré',
       failed: "Les paramètres n'ont pas pu être enregistrés",
     },
@@ -277,6 +280,14 @@ export const fr: Translation<PassMessages> = {
     into: 'Dans le coffre',
     found: (count: number, format: string) =>
       count === 1 ? `1 élément trouvé (${format}).` : `${count} éléments trouvés (${format}).`,
+    existing: (count: number) =>
+      count === 1 ? 'Dont 1 déjà dans Pass.' : `Dont ${count} déjà dans Pass.`,
+    passkeysAdded: (count: number) =>
+      count === 1
+        ? "1 clé d'accès va à un identifiant que Pass a déjà."
+        : `${count} clés d'accès vont à des identifiants que Pass a déjà.`,
+    addPasskeys: (count: number) =>
+      count === 1 ? "Ajouter 1 clé d'accès" : `Ajouter ${count} clés d'accès`,
     nothingFound: "Rien d'importable n'a été trouvé dans ce fichier.",
     unreadable: 'Ce fichier ne peut pas être lu : exportez-le de nouveau, non chiffré.',
     importing: (done: number, total: number) => `Import de ${done} sur ${total}`,

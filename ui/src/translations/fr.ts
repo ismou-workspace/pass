@@ -36,6 +36,7 @@ export const fr: Translation<PassUiMessages> = {
       postalCode: 'Code postal',
       state: 'Région',
       country: 'Pays',
+      passkey: "Clé d'accès",
       passkeys: "Clés d'accès",
       fields: 'Autres champs',
       created: 'Créé',

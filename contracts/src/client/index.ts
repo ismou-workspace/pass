@@ -30,6 +30,7 @@ export {
   useSetUpPin,
   useUnlockWithPin,
 } from './use-pin.ts';
+export { useSiteIcon } from './use-site-icon.ts';
 export {
   ITEMS_QUERY_KEY,
   type SaveItemInput,

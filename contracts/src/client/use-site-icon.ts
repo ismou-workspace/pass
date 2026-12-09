@@ -1,0 +1,31 @@
+import { appTransport } from '@ismou-workspace/app-client';
+import { fillPath } from '@ismou-workspace/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { PASS_API_PATHS } from '../pass-api.ts';
+import { useSettings } from './use-vault-data.ts';
+
+/**
+ * The picture of a site's icon (an object URL), `undefined` while it loads, when the site has
+ * none, or when the settings turn icons off. Asked through the runtime's transport (the page's
+ * cookie, the extension's Bearer token), once a session per site.
+ */
+export function useSiteIcon(host: string | undefined): string | undefined {
+  const settings = useSettings();
+  const enabled = host !== undefined && settings.data?.content.siteIcons === true;
+  const icon = useQuery({
+    queryKey: ['site-icon', host],
+    queryFn: async ({ signal }) => {
+      const response = await appTransport().fetch(
+        fillPath(PASS_API_PATHS.siteIcon, { host: host ?? '' }),
+        { signal },
+      );
+      if (!response.ok) return null;
+      return URL.createObjectURL(await response.blob());
+    },
+    enabled,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  });
+  return enabled ? (icon.data ?? undefined) : undefined;
+}

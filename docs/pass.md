@@ -35,12 +35,14 @@ The server sees: which account, item ids, their vault's id, their revision, date
 - **Search is on the device** (the palette, the lists): no `GET /api/search`.
 - **No assistant dock**: what a page tells the assistant reaches a model; nothing in Pass is for it.
 - **No activity**: the activity namespaces belong to entity types.
+- **Sites' icons, fetched by the server** (`GET /api/site-icons/:host`, `fetchFromPublicWeb`): the page's best `<link rel="icon">` (never SVG), else `/favicon.ico`, else its registrable domain's, kept a week in memory. Sites never see who asks; Pass' server learns the names of the logins' sites, which it otherwise never reads, so the setting "Show sites' icons" turns them off (they're on by default).
 
 ## The browser extension
 
 A **native client** of the platform (see the SDK's Authentication › Native clients), built into every core as `ismou-pass-browser` (`apps: ["pass"]`): it signs in with the core (PAR, PKCE, `offline_access`, `identity.launchWebAuthFlow`), back to the browser's claimed address for it — Chromium's `https://bkkhmjadciohmapinhnpochajdginfim.chromiumapp.org/oauth` (the id pinned by the public `key` in `wxt.config.ts`), Firefox's `https://37a100d55660164522fedf379bac51a1c1d2b642.extensions.allizom.org/oauth` (the SHA-1 of `pass@ismou.net`). It finds Pass in the launcher and opens a native session there (session code, `POST /api/platform/native-sessions`).
 
 - **Background**: the only holder of the refresh token (it rotates: one refresh at a time); the vault decrypted in memory (encrypted on disk for a fast start); the suggestions, the fills, the submissions, the passkeys; the badge (the site's logins); the `Ctrl+Shift+L` command.
+- **Popup** (720×540, the same size whatever it shows): the list on the canvas (the tab's site's logins first, then every item, searched), the item picked open in a white panel beside it, where forms, the generator and the settings open too; the search bar has the width, new items under `+` and the rest under `⋯`.
 - **Content script** (every frame): reads fields and forms (`autocomplete`, types, names, labels, words around, English and French: sign-in, sign-up, password change, one-time code, card, identity), shows Pass' mark at the end of the fields it fills (closed shadow root), fills as typing would, hears submissions.
 - **Frames in the page** (`menu.html`, `notification.html`): extension pages, so the page can't read them; each opens with a one-time token the background issued for that frame. The suggestions list the site's logins (by registrable domain, `tldts` with private suffixes), a generated password and the sign-up email on sign-ups, codes on code fields, cards and identities on their forms, passkeys when the page asked for one; none: "No item for this site". The notification (top right, surviving the navigation after a submission) saves a new login in one click, updates a changed password, or never asks again for the site.
 - **Passkeys**: a script in the page's world wraps `navigator.credentials.create/get`. Pass makes ES256 passkeys (none attestation, its AAGUID, backup flags), keeps them in the login, signs with them; the page's origin is the frame's as the browser names it, the relying party id the host or a registrable domain above it. "Use another device or key" gives the call back to the browser's own WebAuthn, untouched; so does a site Pass has nothing for.
@@ -55,7 +57,7 @@ A **native client** of the platform (see the SDK's Authentication › Native cli
 
 ## Import and export
 
-Read in the browser, never sent anywhere as such: Bitwarden (JSON, with passkeys; CSV), Proton Pass (its zip; CSV), 1Password, Chrome/Edge/Brave and Firefox CSVs, any spreadsheet whose headings say what they hold. Export: Pass' JSON (every vault and item, imported back as is) or a CSV of logins, after the master password.
+Read in the browser, never sent anywhere as such: Bitwarden (JSON, with passkeys; CSV), Proton Pass (its zip, with passkeys: their `content` is MessagePack in MessagePack, the key as COSE parameters turned into PKCS#8; CSV), 1Password, Chrome/Edge/Brave and Firefox CSVs, any spreadsheet whose headings say what they hold. An item Pass already has (the same values, not in the trash) isn't made twice: importing a file again adds the passkeys it brings to logins Pass has, and nothing else. Export: Pass' JSON (every vault and item, imported back as is) or a CSV of logins, after the master password.
 
 ## Not yet
 

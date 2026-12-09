@@ -40,6 +40,11 @@ export const PASS_API_PATHS = {
   /** DELETE → 204: forgets one device's PIN. */
   unlockKey: '/api/unlock-keys/:unlockKeyId',
   /**
+   * GET → the icon of a site (`login.example.com`), a picture (never SVG), or 404 when it has
+   * none. Pass' server fetches it, so the site never sees who asked; it learns the site's name.
+   */
+  siteIcon: '/api/site-icons/:host',
+  /**
    * POST `UnlockKeyAttempt` → `UnlockKeySecret` when the PIN's verifier is right; 403 when it is
    * wrong; 404 once forgotten (after `UNLOCK_KEY_MAX_ATTEMPTS` wrong ones).
    */

@@ -113,8 +113,9 @@ export async function openUnlock(): Promise<void> {
     await browser.windows.create({
       url: browser.runtime.getURL('/popup.html'),
       type: 'popup',
-      width: 400,
-      height: 620,
+      // The popup's size (720×540), and the window's frame.
+      width: 736,
+      height: 600,
     });
   }
 }

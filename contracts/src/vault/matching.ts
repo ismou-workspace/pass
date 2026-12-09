@@ -1,5 +1,5 @@
 import { parse } from 'tldts';
-import type { DecryptedItem, LoginContent } from './items.ts';
+import type { DecryptedItem, ItemContent, LoginContent } from './items.ts';
 
 /** A web address, as matching compares it. */
 export interface Site {
@@ -85,6 +85,31 @@ export function loginsForSite(items: readonly DecryptedItem[], page: string): De
     })
     .sort((a, b) => b.score - a.score)
     .map(({ item }) => item);
+}
+
+/**
+ * Whether a host has an icon on the web to show: a name under a known public suffix
+ * (`login.example.com`, `a.github.io`), never an IP address, a port or a local name.
+ */
+export function isSiteIconHost(host: string): boolean {
+  if (host.length > 253 || !/^[a-z0-9.-]+$/.test(host)) return false;
+  const parsed = parse(host, { allowPrivateDomains: true });
+  return (
+    !parsed.isIp &&
+    parsed.hostname === host &&
+    !!parsed.domain &&
+    !!(parsed.isIcann || parsed.isPrivate)
+  );
+}
+
+/** The host whose icon an item shows: a login's first site's, when it has one on the web. */
+export function siteIconHostOf(content: ItemContent): string | undefined {
+  if (content.type !== 'login') return undefined;
+  for (const url of content.urls) {
+    const host = siteOf(url)?.hostname;
+    if (host) return isSiteIconHost(host) ? host : undefined;
+  }
+  return undefined;
 }
 
 /** A title for a new login of a site: `Example` for `login.example.com`. */

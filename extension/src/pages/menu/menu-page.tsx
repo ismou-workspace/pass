@@ -1,4 +1,4 @@
-import { useVaultSession } from '@ismou-workspace/pass-contracts/client';
+import { useSiteIcon, useVaultSession } from '@ismou-workspace/pass-contracts/client';
 import { emptyItemContent } from '@ismou-workspace/pass-contracts/vault';
 import { ItemMark } from '@ismou-workspace/pass-ui';
 import {
@@ -41,8 +41,9 @@ function useReportHeight() {
 }
 
 function SuggestionMark({ suggestion }: { suggestion: Suggestion }) {
+  const icon = useSiteIcon(suggestion.iconHost);
   if (suggestion.type === 'login')
-    return <LetterMark name={suggestion.markName || suggestion.title} />;
+    return <LetterMark name={suggestion.markName || suggestion.title} src={icon} />;
   return <ItemMark content={emptyItemContent(suggestion.type)} />;
 }
 

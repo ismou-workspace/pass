@@ -46,6 +46,8 @@ export interface Suggestion {
   subtitle: string;
   /** For a login: the site's name, its letter mark's. */
   markName: string;
+  /** For a login: the host whose icon it shows. */
+  iconHost?: string;
   /** For a code field: the code now. */
   code?: string;
 }

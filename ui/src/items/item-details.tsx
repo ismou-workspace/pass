@@ -13,13 +13,8 @@ import {
   Caption,
   DescriptionItem,
   DescriptionList,
-  IconMark,
-  Identity,
+  Inline,
   InlineField,
-  RowCell,
-  RowColumns,
-  RowList,
-  RowListItem,
   SectionLabel,
   Stack,
   TextLink,
@@ -146,34 +141,24 @@ function PasswordHistory({ content }: { content: ItemContent }) {
   );
 }
 
+/** The passkeys of a login: Pass signs in with them where the site asks for one. */
 function Passkeys({ content }: { content: ItemContent }) {
   const t = usePassUiMessages();
   const formatDate = useFormatDate();
-  if (content.type !== 'login' || content.passkeys.length === 0) return null;
-  return (
-    <Stack gap="sm">
-      <SectionLabel>{t.items.fields.passkeys}</SectionLabel>
-      <RowList>
-        {content.passkeys.map((passkey) => (
-          <RowListItem key={passkey.credentialId}>
-            <RowColumns>
-              <RowCell size="identity">
-                <Identity
-                  media={
-                    <IconMark>
-                      <FingerprintIcon />
-                    </IconMark>
-                  }
-                  title={t.items.passkeyOf(passkey.userName || passkey.userDisplayName)}
-                  description={`${passkey.rpId} · ${t.items.passkeyCreated(formatDate(passkey.createdAt))}`}
-                />
-              </RowCell>
-            </RowColumns>
-          </RowListItem>
-        ))}
-      </RowList>
-    </Stack>
-  );
+  if (content.type !== 'login') return null;
+  return content.passkeys.map((passkey) => (
+    <DescriptionItem key={passkey.credentialId} label={t.items.fields.passkey}>
+      <Stack gap="xs">
+        <Inline gap="xs">
+          <FingerprintIcon aria-hidden />
+          {passkey.userName || passkey.userDisplayName || passkey.rpId}
+        </Inline>
+        <Caption>
+          {passkey.rpId} · {t.items.passkeyCreated(formatDate(passkey.createdAt))}
+        </Caption>
+      </Stack>
+    </DescriptionItem>
+  ));
 }
 
 export interface ItemDetailsProps {
@@ -206,6 +191,7 @@ export function ItemDetails({ item, vault, onPasswordCopied }: ItemDetailsProps)
               onCopied={() => onPasswordCopied?.(content.password)}
             />
             <TotpField label={f.totp} secret={content.totp} />
+            <Passkeys content={content} />
             <Websites urls={content.urls} />
           </>
         )}
@@ -251,7 +237,6 @@ export function ItemDetails({ item, vault, onPasswordCopied }: ItemDetailsProps)
           <InlineField value={content.note} onCommit={() => {}} readOnly multiline label={f.note} />
         </Stack>
       )}
-      <Passkeys content={content} />
       <PasswordHistory content={content} />
       <Caption>
         {f.created} {formatDate(item.createdAt)} · {f.updated} {formatDate(item.updatedAt)}

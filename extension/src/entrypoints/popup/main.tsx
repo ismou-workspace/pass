@@ -10,7 +10,7 @@ if (!root) throw new Error('Missing #root element.');
 createRoot(root).render(
   <StrictMode>
     <ExtensionApp>
-      <div className="max-h-150 min-h-80 w-96 overflow-y-auto bg-panel">
+      <div className="h-135 w-180 overflow-hidden bg-background">
         <PopupPage />
       </div>
     </ExtensionApp>

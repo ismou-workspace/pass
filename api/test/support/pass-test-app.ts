@@ -9,6 +9,7 @@ import type { Account } from '@ismou-workspace/contracts';
 import { PASS_API_PATHS, type VaultKeyInput } from '@ismou-workspace/pass-contracts';
 import { IN_MEMORY_DATABASE } from '@ismou-workspace/server-kit';
 import { openPassDatabase } from '../../src/database/pass-database';
+import type { FetchPublic } from '../../src/modules/site-icons/site-icon.service';
 import { createPassApp, passPlatformConfig } from '../../src/pass.app';
 import { loadPassConfig } from '../../src/pass.config';
 
@@ -32,7 +33,7 @@ export const VAULT_KEY: VaultKeyInput = {
 };
 
 /** Pass, a test core, a clock tests move. */
-export function createPassTest() {
+export function createPassTest({ fetchPublic }: { fetchPublic?: FetchPublic } = {}) {
   const { database } = openPassDatabase({
     databasePath: IN_MEMORY_DATABASE,
     migrationsFolder: resolve(import.meta.dirname, '../../drizzle'),
@@ -40,7 +41,13 @@ export function createPassTest() {
   const config = loadPassConfig({ PUBLIC_URL, CORE_URL, WEB_ROOT: 'missing-web-build' });
   const core = createTestCore({ coreUrl: CORE_URL, appId: 'pass' });
   const clock = { now: new Date('2026-12-09T10:00:00.000Z') };
-  const pass = createPassApp({ database, config, fetch: core.fetch, now: () => clock.now });
+  const pass = createPassApp({
+    database,
+    config,
+    fetch: core.fetch,
+    now: () => clock.now,
+    fetchPublic,
+  });
 
   const account = (accountId: string): Account => ({
     id: accountId,

@@ -11,6 +11,7 @@ import {
   matchLogin,
   randomBytes,
   rememberGenerated,
+  siteIconHostOf,
   siteOf,
   siteTitle,
   totpCode,
@@ -102,6 +103,7 @@ function suggestionOf(item: DecryptedItem, withCode = false): Suggestion {
     title: content.title || site?.name || '',
     subtitle,
     markName: site?.name || content.title,
+    iconHost: siteIconHostOf(content),
     code: withCode && login?.totp ? totpCode(login.totp)?.code : undefined,
   };
 }

@@ -5,6 +5,7 @@ import {
   ErrorAlert,
   FormField,
   Input,
+  Panel,
   Stack,
   Text,
   TextLink,
@@ -16,16 +17,20 @@ import { ask } from '../../shared/messaging';
 import { useMessages } from '../../translations';
 import { extensionPinStore, STATUS_QUERY_KEY } from '../extension-app';
 
-/** A centred screen of the popup: Pass' mark, a heading, what it asks. */
+/** A screen of the popup: a white panel in the middle of the canvas, Pass' mark, a heading, what it asks. */
 export function PopupScreen({ heading, children }: { heading: ReactNode; children: ReactNode }) {
   return (
-    <Stack gap="lg" className="p-6">
-      <Stack gap="md" align="start">
-        <AppIcon brand="pass" size="lg" />
-        <Text strong>{heading}</Text>
-      </Stack>
-      {children}
-    </Stack>
+    <div className="flex h-full items-center justify-center p-4">
+      <Panel className="w-full max-w-sm">
+        <Stack gap="lg" className="p-6">
+          <Stack gap="md" align="start">
+            <AppIcon brand="pass" size="lg" />
+            <Text strong>{heading}</Text>
+          </Stack>
+          {children}
+        </Stack>
+      </Panel>
+    </div>
   );
 }
 

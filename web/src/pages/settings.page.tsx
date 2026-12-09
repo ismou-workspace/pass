@@ -8,6 +8,7 @@ import {
 } from '@ismou-workspace/pass-contracts/client';
 import {
   Button,
+  CheckboxField,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
@@ -213,6 +214,16 @@ function AutofillSection() {
             </RowList>
           )}
         </Stack>
+        <CheckboxField
+          id="site-icons"
+          label={a.siteIcons}
+          description={a.siteIconsHint}
+          checked={saved?.siteIcons ?? true}
+          disabled={!saved}
+          onCheckedChange={(checked) =>
+            change.mutate((current) => ({ ...current, siteIcons: checked === true }))
+          }
+        />
         <ErrorAlert title={a.failed} error={change.error} />
       </Stack>
     </SettingsSection>

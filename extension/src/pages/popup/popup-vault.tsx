@@ -37,11 +37,13 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
   ErrorAlert,
   IconButton,
   Identity,
   Inline,
+  Panel,
   RowAction,
   RowList,
   RowListItem,
@@ -55,6 +57,7 @@ import {
 import {
   ArrowLeftIcon,
   ArrowSquareOutIcon,
+  DotsThreeVerticalIcon,
   GearSixIcon,
   LockSimpleIcon,
   MagicWandIcon,
@@ -69,9 +72,9 @@ import { ask } from '../../shared/messaging';
 import { useMessages } from '../../translations';
 import { PopupSettings } from './popup-settings';
 
+/** What the panel on the right shows: an item (the first of the list until one is picked), a form, a tool. */
 type Screen =
-  | { kind: 'list' }
-  | { kind: 'item'; itemId: string }
+  | { kind: 'item'; itemId?: string }
   | { kind: 'edit'; itemId?: string; type: ItemType }
   | { kind: 'generator' }
   | { kind: 'settings' };
@@ -101,27 +104,29 @@ function useGenerator(): [GeneratorOptions, (options: GeneratorOptions) => void]
   ];
 }
 
-/** The head of a screen below the list: back, its title, its actions. */
-function ScreenHeader({
+/** Filling an item into the tab: the popup closes once it is done. */
+function useFill(item: DecryptedItem, tabId: number | undefined) {
+  return useMutation({
+    mutationFn: () => ask('fill-item', { tabId: tabId ?? -1, itemId: item.id }),
+    onSuccess: () => window.close(),
+  });
+}
+
+/** The head of the panel: back (from a form or a tool), its title, its actions. */
+function PanelTop({
   title,
   onBack,
   actions,
 }: {
   title: ReactNode;
-  onBack: () => void;
+  onBack?: () => void;
   actions?: ReactNode;
 }) {
   const t = useMessages();
   return (
     <Inline gap="sm" justify="between">
       <Inline gap="xs">
-        <IconButton
-          variant="ghost"
-          size="icon-sm"
-          label={t.app.back}
-          icon={<ArrowLeftIcon />}
-          onClick={onBack}
-        />
+        {onBack && <IconButton label={t.app.back} icon={<ArrowLeftIcon />} onClick={onBack} />}
         <Text strong>{title}</Text>
       </Inline>
       {actions && <Inline gap="xs">{actions}</Inline>}
@@ -131,11 +136,13 @@ function ScreenHeader({
 
 function ItemRow({
   item,
+  selected,
   tabId,
   fillable,
   onOpen,
 }: {
   item: DecryptedItem;
+  selected: boolean;
   tabId: number | undefined;
   fillable: boolean;
   onOpen: () => void;
@@ -144,14 +151,11 @@ function ItemRow({
   const ui = usePassUiMessages();
   const titleOf = useItemTitle();
   const remember = useRememberGenerated();
-  const fill = useMutation({
-    mutationFn: () => ask('fill-item', { tabId: tabId ?? -1, itemId: item.id }),
-    onSuccess: () => window.close(),
-  });
+  const fill = useFill(item, tabId);
   const content = item.content;
   return (
-    <RowListItem>
-      <RowTarget onClick={onOpen}>
+    <RowListItem selected={selected}>
+      <RowTarget onClick={onOpen} aria-current={selected || undefined}>
         <Identity
           media={<ItemMark content={content} />}
           title={titleOf(content)}
@@ -168,7 +172,6 @@ function ItemRow({
         )}
         {fillable && tabId !== undefined && (
           <IconButton
-            variant="ghost"
             size="icon-xs"
             label={t.popup.fill}
             icon={<SignInIcon />}
@@ -180,7 +183,53 @@ function ItemRow({
   );
 }
 
-/** The vault, unlocked: this site's items first, every item searched, one opened, edited. */
+/** An item open in the panel: its mark and title, filling it, changing it, everything it holds. */
+function OpenedItem({
+  item,
+  tabId,
+  fillable,
+  vaultName,
+  onEdit,
+}: {
+  item: DecryptedItem;
+  tabId: number | undefined;
+  fillable: boolean;
+  vaultName: string | undefined;
+  onEdit: () => void;
+}) {
+  const t = useMessages();
+  const titleOf = useItemTitle();
+  const remember = useRememberGenerated();
+  const fill = useFill(item, tabId);
+  return (
+    <Stack gap="lg">
+      <Inline gap="sm" justify="between">
+        <Identity
+          media={<ItemMark content={item.content} />}
+          title={titleOf(item.content)}
+          description={vaultName}
+        />
+        <Inline gap="xs">
+          {fillable && tabId !== undefined && (
+            <Button size="sm" loading={fill.isPending} onClick={() => fill.mutate()}>
+              <SignInIcon />
+              {t.popup.fill}
+            </Button>
+          )}
+          <IconButton label={t.popup.edit} icon={<PencilSimpleIcon />} onClick={onEdit} />
+        </Inline>
+      </Inline>
+      <ErrorAlert title={t.popup.failed} error={fill.error} />
+      <ItemDetails item={item} onPasswordCopied={(password) => remember(password)} />
+    </Stack>
+  );
+}
+
+/**
+ * The vault, unlocked, in two panes of a fixed size: the list on the canvas (this site's items
+ * first, every item searched), and the item picked in a white panel beside it, where forms and
+ * tools open too, the list staying.
+ */
 export function PopupVault({ email, passUrl }: { email: string; passUrl: string }) {
   const t = useMessages();
   const ui = usePassUiMessages();
@@ -192,7 +241,7 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
   const save = useSaveItem();
   const remember = useRememberGenerated();
   const [generator, setGenerator] = useGenerator();
-  const [screen, setScreen] = useState<Screen>({ kind: 'list' });
+  const [screen, setScreen] = useState<Screen>({ kind: 'item' });
   const [search, setSearch] = useState('');
 
   useEffect(() => {
@@ -202,97 +251,123 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
 
   const all = (items.data?.items ?? []).filter((item) => item.trashedAt === null);
   const vaultList = vaults.data ?? [];
+  const tabId = tab.data?.id;
   const url = tab.data?.url ?? '';
-  const forSite = siteOf(url) ? loginsForSite(all, url) : [];
-  const toList = () => setScreen({ kind: 'list' });
+  const site = siteOf(url);
+  const forSite = site ? loginsForSite(all, url) : [];
+  const searched = search ? all.filter((item) => matchesSearch(item.content, search)) : [];
+  const fillable = (item: DecryptedItem) =>
+    forSite.includes(item) || item.content.type === 'card' || item.content.type === 'identity';
+  const vaultName = (item: DecryptedItem) =>
+    vaultList.find((vault) => vault.id === vaultOf(item, vaultList))?.content.name;
 
-  if (screen.kind === 'settings') {
-    return (
-      <Stack gap="sm" className="p-3">
-        <ScreenHeader title={t.app.settings} onBack={toList} />
-        <PopupSettings email={email} />
-      </Stack>
-    );
-  }
-  if (screen.kind === 'generator') {
-    return (
-      <Stack gap="md" className="p-3">
-        <ScreenHeader title={t.app.generator} onBack={toList} />
-        <GeneratorPanel
-          options={generator}
-          onOptionsChange={setGenerator}
-          onCopied={(password) => remember(password, siteOf(url)?.hostname ?? '')}
-        />
-      </Stack>
-    );
-  }
-  if (screen.kind === 'edit') {
-    const item = screen.itemId
-      ? all.find((candidate) => candidate.id === screen.itemId)
-      : undefined;
-    const initial = item?.content ?? {
-      ...emptyItemContent(screen.type),
-      ...(screen.type === 'login' && siteOf(url)
-        ? { title: siteTitle(url), urls: [siteOf(url)?.origin ?? ''] }
-        : {}),
-    };
-    const vaultId = (item && vaultOf(item, vaultList)) ?? vaultList[0]?.id ?? '';
-    return (
-      <Stack gap="md" className="p-3">
-        <ScreenHeader
-          title={item ? titleOf(item.content) : ui.items.types[screen.type]}
-          onBack={() => (item ? setScreen({ kind: 'item', itemId: item.id }) : toList())}
-        />
-        <ItemForm
-          initial={initial}
-          vaults={vaultList}
-          vaultId={vaultId}
-          generatorOptions={generator}
-          onGeneratorOptionsChange={setGenerator}
-          onGenerated={(password) => remember(password, siteOf(url)?.hostname ?? '')}
-          creating={!item}
-          pending={save.isPending}
-          error={save.error}
-          onCancel={() => (item ? setScreen({ kind: 'item', itemId: item.id }) : toList())}
-          onSubmit={(content, chosen) =>
-            save.mutate(
-              { item, vaultId: chosen, content },
-              { onSuccess: (saved) => setScreen({ kind: 'item', itemId: saved.id }) },
-            )
-          }
-        />
-      </Stack>
-    );
-  }
+  // The item the panel shows: the one picked, else the first of the list in view.
+  const shown = search ? searched : [...forSite, ...all.filter((item) => !forSite.includes(item))];
   const opened =
-    screen.kind === 'item' ? all.find((candidate) => candidate.id === screen.itemId) : undefined;
-  if (opened) {
-    const item = opened;
-    return (
-      <Stack gap="md" className="p-3">
-        <ScreenHeader
-          title={titleOf(item.content)}
-          onBack={toList}
-          actions={
-            <IconButton
-              variant="ghost"
-              size="icon-sm"
-              label={t.popup.edit}
-              icon={<PencilSimpleIcon />}
-              onClick={() => setScreen({ kind: 'edit', itemId: item.id, type: item.content.type })}
-            />
-          }
-        />
-        <ItemDetails item={item} onPasswordCopied={(password) => remember(password)} />
-      </Stack>
-    );
-  }
-
-  const searched = all.filter((item) => matchesSearch(item.content, search));
+    screen.kind === 'item'
+      ? (screen.itemId && all.find((item) => item.id === screen.itemId)) || shown[0]
+      : undefined;
   const open = (item: DecryptedItem) => setScreen({ kind: 'item', itemId: item.id });
+  const row = (item: DecryptedItem, canFill: boolean) => (
+    <ItemRow
+      key={item.id}
+      item={item}
+      selected={item.id === opened?.id}
+      tabId={tabId}
+      fillable={canFill}
+      onOpen={() => open(item)}
+    />
+  );
+
+  function panel(): ReactNode {
+    switch (screen.kind) {
+      case 'settings':
+        return (
+          <Stack gap="md">
+            <PanelTop title={t.app.settings} onBack={() => setScreen({ kind: 'item' })} />
+            <PopupSettings email={email} />
+          </Stack>
+        );
+      case 'generator':
+        return (
+          <Stack gap="md">
+            <PanelTop title={t.app.generator} onBack={() => setScreen({ kind: 'item' })} />
+            <GeneratorPanel
+              options={generator}
+              onOptionsChange={setGenerator}
+              onCopied={(password) => remember(password, site?.hostname ?? '')}
+            />
+          </Stack>
+        );
+      case 'edit': {
+        const item = screen.itemId ? all.find((each) => each.id === screen.itemId) : undefined;
+        const initial = item?.content ?? {
+          ...emptyItemContent(screen.type),
+          ...(screen.type === 'login' && site
+            ? { title: siteTitle(url), urls: [site.origin] }
+            : {}),
+        };
+        const back = () => setScreen({ kind: 'item', itemId: item?.id });
+        return (
+          <Stack gap="md">
+            <PanelTop
+              title={item ? titleOf(item.content) : ui.items.types[screen.type]}
+              onBack={back}
+            />
+            <ItemForm
+              initial={initial}
+              vaults={vaultList}
+              vaultId={(item && vaultOf(item, vaultList)) ?? vaultList[0]?.id ?? ''}
+              generatorOptions={generator}
+              onGeneratorOptionsChange={setGenerator}
+              onGenerated={(password) => remember(password, site?.hostname ?? '')}
+              creating={!item}
+              pending={save.isPending}
+              error={save.error}
+              onCancel={back}
+              onSubmit={(content, chosen) =>
+                save.mutate(
+                  { item, vaultId: chosen, content },
+                  { onSuccess: (saved) => setScreen({ kind: 'item', itemId: saved.id }) },
+                )
+              }
+            />
+          </Stack>
+        );
+      }
+      case 'item':
+        if (opened) {
+          return (
+            <OpenedItem
+              key={opened.id}
+              item={opened}
+              tabId={tabId}
+              fillable={fillable(opened)}
+              vaultName={vaultName(opened)}
+              onEdit={() =>
+                setScreen({ kind: 'edit', itemId: opened.id, type: opened.content.type })
+              }
+            />
+          );
+        }
+        return items.isPending ? null : (
+          <Stack gap="sm" align="start">
+            <Text muted>{all.length === 0 ? t.popup.empty : t.popup.noResults}</Text>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setScreen({ kind: 'edit', type: 'login' })}
+            >
+              <PlusIcon />
+              {t.app.newLogin}
+            </Button>
+          </Stack>
+        );
+    }
+  }
 
   return (
-    <Stack gap="md" className="p-3">
+    <div className="flex h-full flex-col gap-2 p-2">
       <Inline gap="xs">
         <SearchBox
           value={search}
@@ -301,12 +376,7 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
         />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <IconButton
-              variant="ghost"
-              size="icon-sm"
-              label={t.popup.newItem}
-              icon={<PlusIcon />}
-            />
+            <IconButton variant="default" label={t.popup.newItem} icon={<PlusIcon />} />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             {ITEM_TYPES.map((type) => (
@@ -317,112 +387,78 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <IconButton
-          variant="ghost"
-          size="icon-sm"
-          label={t.app.generator}
-          icon={<MagicWandIcon />}
-          onClick={() => setScreen({ kind: 'generator' })}
-        />
-        <IconButton
-          variant="ghost"
-          size="icon-sm"
-          label={t.app.settings}
-          icon={<GearSixIcon />}
-          onClick={() => setScreen({ kind: 'settings' })}
-        />
-        <IconButton
-          variant="ghost"
-          size="icon-sm"
-          label={t.app.openWeb}
-          icon={<ArrowSquareOutIcon />}
-          onClick={() => void browser.tabs.create({ url: passUrl })}
-        />
-        <IconButton
-          variant="ghost"
-          size="icon-sm"
-          label={t.app.lock}
-          icon={<LockSimpleIcon />}
-          onClick={() => void lock()}
-        />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <IconButton label={t.app.more} icon={<DotsThreeVerticalIcon />} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => setScreen({ kind: 'generator' })}>
+              <MagicWandIcon />
+              {t.app.generator}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setScreen({ kind: 'settings' })}>
+              <GearSixIcon />
+              {t.app.settings}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void browser.tabs.create({ url: passUrl })}>
+              <ArrowSquareOutIcon />
+              {t.app.openWeb}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void lock()}>
+              <LockSimpleIcon />
+              {t.app.lock}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </Inline>
       <ErrorAlert title={t.popup.loadFailed} error={items.error ?? vaults.error} />
-      {items.isPending ? (
-        <RowListSkeleton label={t.app.name} media="square" />
-      ) : search ? (
-        searched.length === 0 ? (
-          <Text muted>{t.popup.noResults}</Text>
-        ) : (
-          <RowList>
-            {searched.slice(0, 50).map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                tabId={tab.data?.id}
-                fillable={
-                  forSite.includes(item) ||
-                  item.content.type === 'card' ||
-                  item.content.type === 'identity'
-                }
-                onOpen={() => open(item)}
-              />
-            ))}
-          </RowList>
-        )
-      ) : (
-        <Stack gap="md">
-          {siteOf(url) && (
-            <Stack gap="sm">
-              <SectionLabel>
-                {t.popup.thisSite} · {siteOf(url)?.hostname}
-              </SectionLabel>
-              {forSite.length === 0 ? (
-                <Stack gap="sm" align="start">
-                  <Caption>{t.popup.noneForSite}</Caption>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setScreen({ kind: 'edit', type: 'login' })}
-                  >
-                    <PlusIcon />
-                    {t.app.newLogin}
-                  </Button>
+      <div className="flex min-h-0 flex-1 gap-2">
+        <div className="w-72 shrink-0 overflow-y-auto">
+          {items.isPending ? (
+            <RowListSkeleton label={t.app.name} media="square" />
+          ) : search ? (
+            searched.length === 0 ? (
+              <Text muted className="p-2">
+                {t.popup.noResults}
+              </Text>
+            ) : (
+              <RowList>{searched.slice(0, 100).map((item) => row(item, fillable(item)))}</RowList>
+            )
+          ) : (
+            <Stack gap="md">
+              {site && (
+                <Stack gap="xs">
+                  <SectionLabel className="px-2">
+                    {t.popup.thisSite} · {site.hostname}
+                  </SectionLabel>
+                  {forSite.length === 0 ? (
+                    <Caption className="px-2">{t.popup.noneForSite}</Caption>
+                  ) : (
+                    <RowList>{forSite.map((item) => row(item, true))}</RowList>
+                  )}
                 </Stack>
-              ) : (
-                <RowList>
-                  {forSite.map((item) => (
-                    <ItemRow
-                      key={item.id}
-                      item={item}
-                      tabId={tab.data?.id}
-                      fillable
-                      onOpen={() => open(item)}
-                    />
-                  ))}
-                </RowList>
               )}
+              <Stack gap="xs">
+                <SectionLabel className="px-2">{t.popup.all}</SectionLabel>
+                {all.length === 0 ? (
+                  <Caption className="px-2">{t.popup.empty}</Caption>
+                ) : (
+                  <RowList>
+                    {all
+                      .filter((item) => !forSite.includes(item))
+                      .slice(0, 300)
+                      .map((item) => row(item, fillable(item)))}
+                  </RowList>
+                )}
+              </Stack>
             </Stack>
           )}
-          <Stack gap="sm">
-            <SectionLabel>{t.popup.all}</SectionLabel>
-            {all.length === 0 ? (
-              <Text muted>{t.popup.empty}</Text>
-            ) : (
-              <RowList>
-                {all.slice(0, 200).map((item) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
-                    tabId={tab.data?.id}
-                    fillable={false}
-                    onOpen={() => open(item)}
-                  />
-                ))}
-              </RowList>
-            )}
-          </Stack>
-        </Stack>
-      )}
-    </Stack>
+        </div>
+        <Panel scroll className="flex-1">
+          <div className="p-4">{panel()}</div>
+        </Panel>
+      </div>
+    </div>
   );
 }

@@ -3,9 +3,11 @@ import {
   type DecryptedItem,
   emptyItemContent,
   formatTotpCode,
+  isSiteIconHost,
   loginsForSite,
   matchesSearch,
   matchSite,
+  siteIconHostOf,
   siteOf,
   siteTitle,
   totpCode,
@@ -102,5 +104,34 @@ describe('searching items', () => {
     expect(matchesSearch(content, 'societe ada')).toBe(true);
     expect(matchesSearch(content, 'SG.FR')).toBe(true);
     expect(matchesSearch(content, 'grace')).toBe(false);
+  });
+});
+
+describe('site icons', () => {
+  it('are of names on the web only', () => {
+    for (const host of ['example.com', 'login.example.co.uk', 'ada.github.io']) {
+      expect(isSiteIconHost(host), host).toBe(true);
+    }
+    for (const host of [
+      'localhost',
+      'nas.local',
+      '192.168.1.1',
+      'example.com:8443',
+      'EXAMPLE.com',
+      'a b.com',
+      '',
+    ]) {
+      expect(isSiteIconHost(host), host).toBe(false);
+    }
+  });
+
+  it("are a login's first site's", () => {
+    const login = emptyItemContent('login');
+    expect(
+      siteIconHostOf({ ...login, urls: ['https://accounts.example.com/sign-in', 'b.org'] }),
+    ).toBe('accounts.example.com');
+    expect(siteIconHostOf({ ...login, urls: ['http://127.0.0.1:8080'] })).toBeUndefined();
+    expect(siteIconHostOf({ ...login, urls: [] })).toBeUndefined();
+    expect(siteIconHostOf(emptyItemContent('card'))).toBeUndefined();
   });
 });

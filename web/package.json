@@ -18,6 +18,7 @@
     "@ismou-workspace/translations": "catalog:",
     "@ismou-workspace/ui": "catalog:",
     "@ismou-workspace/web-kit": "catalog:",
+    "@msgpack/msgpack": "catalog:",
     "@phosphor-icons/react": "catalog:",
     "@tanstack/react-query": "catalog:",
     "fflate": "catalog:",

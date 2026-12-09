@@ -8,6 +8,7 @@ export const fr: Translation<ExtensionMessages> = {
     lock: 'Verrouiller',
     back: 'Retour',
     settings: 'Paramètres',
+    more: "Plus d'actions",
     generator: 'Générateur',
     newLogin: 'Nouvel identifiant',
   },

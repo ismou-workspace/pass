@@ -38,6 +38,11 @@ export const SettingsContentSchema = z.object({
   neverSave: z.array(z.string().max(253)).max(1_000).default([]),
   generator: GeneratorOptionsSchema.default(GeneratorOptionsSchema.parse({})),
   generatorHistory: z.array(GeneratedPasswordSchema).max(GENERATOR_HISTORY_MAX).default([]),
+  /**
+   * Logins show their site's icon, which Pass' server fetches: it then knows the names of the
+   * sites (never anything else of the items).
+   */
+  siteIcons: z.boolean().default(true),
 });
 
 export type SettingsContent = z.infer<typeof SettingsContentSchema>;

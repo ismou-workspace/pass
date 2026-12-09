@@ -232,6 +232,9 @@ export const en = {
       neverSave: 'Never offered to save on',
       neverSaveEmpty: 'Pass offers to save logins everywhere.',
       removeSite: (site: string) => `Offer to save on ${site} again`,
+      siteIcons: "Show sites' icons",
+      siteIconsHint:
+        "Pass' server fetches them, so sites never see you: it then knows the names of your logins' sites, nothing else of them.",
       saved: 'Saved',
       failed: 'The settings could not be saved',
     },
@@ -266,6 +269,13 @@ export const en = {
     into: 'Into the vault',
     found: (count: number, format: string) =>
       count === 1 ? `1 item found (${format}).` : `${count} items found (${format}).`,
+    existing: (count: number) =>
+      count === 1 ? '1 of them is already in Pass.' : `${count} of them are already in Pass.`,
+    passkeysAdded: (count: number) =>
+      count === 1
+        ? '1 passkey goes to a login Pass already has.'
+        : `${count} passkeys go to logins Pass already has.`,
+    addPasskeys: (count: number) => (count === 1 ? 'Add 1 passkey' : `Add ${count} passkeys`),
     nothingFound: 'Nothing Pass can import was found in this file.',
     unreadable: 'This file can’t be read: export it again, unencrypted.',
     importing: (done: number, total: number) => `Importing ${done} of ${total}`,

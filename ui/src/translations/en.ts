@@ -34,6 +34,7 @@ export const en = {
       postalCode: 'Postal code',
       state: 'State or region',
       country: 'Country',
+      passkey: 'Passkey',
       passkeys: 'Passkeys',
       fields: 'Other fields',
       created: 'Created',

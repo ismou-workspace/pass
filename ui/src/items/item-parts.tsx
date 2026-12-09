@@ -1,9 +1,11 @@
+import { useSiteIcon } from '@ismou-workspace/pass-contracts/client';
 import {
   formatTotpCode,
   type ItemContent,
   type ItemType,
   passwordStrength,
   type StrengthScore,
+  siteIconHostOf,
   siteOf,
   totpCode,
 } from '@ismou-workspace/pass-contracts/vault';
@@ -46,16 +48,20 @@ export function ItemTypeIcon({ type }: { type: ItemType }) {
   }
 }
 
-/** The picture of an item: a login, the first letter of its site; anything else, its type's icon. */
+/**
+ * The picture of an item: a login, its site's icon (its first letter while it loads, or when it
+ * has none); anything else, its type's icon in the primary colour.
+ */
 export function ItemMark({ content }: { content: ItemContent }) {
   const t = usePassUiMessages();
+  const icon = useSiteIcon(siteIconHostOf(content));
   if (content.type === 'login') {
     const site = content.urls.map(siteOf).find(Boolean);
     const name = site?.name || content.title || t.items.untitled;
-    return <LetterMark name={name} />;
+    return <LetterMark name={name} src={icon} />;
   }
   return (
-    <IconMark>
+    <IconMark shape="tile" tone="primary">
       <ItemTypeIcon type={content.type} />
     </IconMark>
   );
@@ -134,10 +140,13 @@ export function TotpView({ secret }: { secret: string }) {
   return (
     <Inline gap="sm">
       <ProgressRing
+        size="md"
         value={(code.remainingMs / (code.period * 1000)) * 100}
         label={t.items.secondsLeft(seconds)}
         tone={seconds <= 5 ? 'danger' : 'primary'}
-      />
+      >
+        {seconds}
+      </ProgressRing>
       <Code size="body">{formatTotpCode(code.code)}</Code>
     </Inline>
   );

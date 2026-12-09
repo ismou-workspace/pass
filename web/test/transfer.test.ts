@@ -1,12 +1,19 @@
 import {
   type DecryptedItem,
+  decodeBase64Url,
   emptyItemContent,
   ItemContentSchema,
 } from '@ismou-workspace/pass-contracts/vault';
+import { encode as encodeMessagePack } from '@msgpack/msgpack';
 import { strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { toCsv, toPassJson } from '../src/features/transfer/exporters';
-import { parseImport, UnreadableImportError } from '../src/features/transfer/importers';
+import { planImport } from '../src/features/transfer/import-plan';
+import {
+  parseImport,
+  protonPasskey,
+  UnreadableImportError,
+} from '../src/features/transfer/importers';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -182,6 +189,178 @@ describe('importing', () => {
         expect((result.items[0] as { urls: string[] }).urls, name).toEqual(['https://x.com']);
       }
     }
+  });
+});
+
+describe("Proton Pass' passkeys", () => {
+  /** A passkey as Proton Pass exports it (MessagePack in MessagePack, bytes as integer arrays). */
+  async function protonExport() {
+    const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+      'sign',
+      'verify',
+    ]);
+    const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+    const ints = (base64url: string) => [...decodeBase64Url(base64url)];
+    const tagged = (t: string, c: unknown) => ({ t, c });
+    const inner = encodeMessagePack({
+      key: {
+        kty: tagged('assign', 'EC2'),
+        kid: [],
+        alg: tagged('assign', 'ES256'),
+        kops: [],
+        biv: [],
+        par: [
+          [tagged('int', -1), tagged('int', { inner: [1, ...new Array(15).fill(0)] })],
+          [tagged('int', -2), tagged('bytes', ints(jwk.x ?? ''))],
+          [tagged('int', -3), tagged('bytes', ints(jwk.y ?? ''))],
+          [tagged('int', -4), tagged('bytes', ints(jwk.d ?? ''))],
+        ],
+      },
+      cid: [1, 2, 3, 4, 5, 6, 7, 8],
+      rid: 'github.com',
+      uhd: [9, 9, 9],
+      cnt: null,
+      ext: { hmac_secret: null },
+      udn: 'Ada Lovelace',
+      un: 'ada',
+    });
+    const outer = encodeMessagePack({ c: [...inner], v: 1 });
+    return {
+      publicKey: pair.publicKey,
+      entry: {
+        keyId: 'AQIDBAUGBwg',
+        content: btoa(String.fromCharCode(...outer)),
+        domain: 'github.com',
+        rpId: 'github.com',
+        rpName: 'GitHub',
+        userName: 'ada',
+        userDisplayName: 'Ada Lovelace',
+        userId: 'CQkJ',
+        createTime: 1_765_000_000,
+        note: '',
+        credentialId: 'AQIDBAUGBwg=',
+        userHandle: 'CQkJ',
+      },
+    };
+  }
+
+  it('import with a key that signs as the one Proton kept', async () => {
+    const { entry, publicKey } = await protonExport();
+    const passkey = protonPasskey(entry);
+    expect(passkey).toMatchObject({
+      credentialId: 'AQIDBAUGBwg',
+      rpId: 'github.com',
+      rpName: 'GitHub',
+      userHandle: 'CQkJ',
+      userName: 'ada',
+      userDisplayName: 'Ada Lovelace',
+      algorithm: -7,
+      counter: 0,
+      createdAt: new Date(1_765_000_000_000).toISOString(),
+    });
+    const key = await crypto.subtle.importKey(
+      'pkcs8',
+      decodeBase64Url(passkey?.privateKey ?? ''),
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign'],
+    );
+    const data = new TextEncoder().encode('challenge');
+    const signature = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, data);
+    expect(
+      await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, signature, data),
+    ).toBe(true);
+  });
+
+  it('come with their login, and a damaged one is left out', async () => {
+    const { entry } = await protonExport();
+    expect(protonPasskey({ ...entry, content: 'bm90IG1zZ3BhY2s=' })).toBeUndefined();
+    const data = {
+      version: '1.42.0',
+      encrypted: false,
+      vaults: {
+        share: {
+          name: 'Personal',
+          items: [
+            {
+              state: 1,
+              pinned: false,
+              data: {
+                type: 'login',
+                metadata: { name: 'GitHub', note: '' },
+                extraFields: [],
+                content: {
+                  itemEmail: 'ada@example.com',
+                  password: 'hunter2',
+                  urls: ['https://github.com'],
+                  passkeys: [entry, { ...entry, content: '' }],
+                },
+              },
+            },
+          ],
+        },
+      },
+    };
+    const zip = zipSync({ 'Proton Pass/data.json': strToU8(JSON.stringify(data)) });
+    const [login] = parseImport('proton.zip', zip).items;
+    expect(login?.type === 'login' && login.passkeys?.map((passkey) => passkey.rpId)).toEqual([
+      'github.com',
+    ]);
+  });
+});
+
+describe('importing again', () => {
+  const stored = (content: ReturnType<typeof ItemContentSchema.parse>, trashed = false) =>
+    ({
+      id: crypto.randomUUID(),
+      vaultId: 'vault',
+      revision: 1,
+      createdAt: '2026-12-09T10:00:00.000Z',
+      updatedAt: '2026-12-09T10:00:00.000Z',
+      trashedAt: trashed ? '2026-12-09T10:00:00.000Z' : null,
+      content,
+    }) as unknown as DecryptedItem;
+  const passkey = {
+    credentialId: 'AQID',
+    rpId: 'github.com',
+    rpName: 'GitHub',
+    userHandle: 'CQkJ',
+    userName: 'ada',
+    userDisplayName: 'Ada',
+    privateKey: 'key',
+    algorithm: -7 as const,
+    counter: 0,
+    createdAt: '2026-12-09T10:00:00.000Z',
+  };
+  const github = {
+    ...emptyItemContent('login'),
+    title: 'GitHub',
+    email: 'ada@example.com',
+    password: 'hunter2',
+    urls: ['https://github.com'],
+    fields: [{ id: 'a', kind: 'text' as const, label: 'Recovery', value: 'abc' }],
+  };
+
+  it('adds the passkeys of logins Pass has, makes the others, and skips the rest', () => {
+    const items = [
+      stored(ItemContentSchema.parse(github)),
+      stored(ItemContentSchema.parse({ ...emptyItemContent('note'), title: 'Wifi' })),
+      stored(ItemContentSchema.parse({ ...emptyItemContent('note'), title: 'Gone' }), true),
+    ];
+    const plan = planImport(
+      [
+        // The same login, its field id made up again, now with its passkey.
+        { ...github, fields: [{ ...github.fields[0], id: 'b' }], passkeys: [passkey] },
+        { ...emptyItemContent('note'), title: 'Wifi' },
+        { ...emptyItemContent('note'), title: 'Gone' },
+        { ...emptyItemContent('note'), title: 'New' },
+        { ...emptyItemContent('note'), title: 'New' },
+      ],
+      items,
+    );
+    expect(plan.existing).toBe(2);
+    expect(plan.passkeys).toEqual([{ item: items[0], added: [passkey] }]);
+    expect(plan.create.map((content) => content.title)).toEqual(['Gone', 'New']);
   });
 });
 

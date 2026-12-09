@@ -88,10 +88,12 @@ export {
 } from './items.ts';
 export {
   hostOf,
+  isSiteIconHost,
   loginsForSite,
   matchLogin,
   matchSite,
   type Site,
+  siteIconHostOf,
   siteOf,
   siteTitle,
 } from './matching.ts';

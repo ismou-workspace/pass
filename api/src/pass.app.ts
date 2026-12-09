@@ -3,6 +3,8 @@ import { createApiApp, type Logger } from '@ismou-workspace/server-kit';
 import { appFaviconSvg } from '@ismou-workspace/ui/brand';
 import type { PassDatabase } from './database/pass-database';
 import { createMaintenance } from './modules/maintenance/maintenance';
+import { createSiteIconRoutes } from './modules/site-icons/site-icon.routes';
+import { createSiteIconService, type FetchPublic } from './modules/site-icons/site-icon.service';
 import { createUnlockKeyRoutes } from './modules/unlock-keys/unlock-key.routes';
 import { createUnlockKeyService } from './modules/unlock-keys/unlock-key.service';
 import { createVaultRepository } from './modules/vault/vault.repository';
@@ -20,6 +22,8 @@ export interface PassAppOptions {
   fetch?: typeof globalThis.fetch;
   /** The clock (tests). */
   now?: () => Date;
+  /** How sites' icons are fetched (tests): from the public web. */
+  fetchPublic?: FetchPublic;
 }
 
 /** What `@ismou-workspace/app-server` needs to know about Pass. */
@@ -41,7 +45,14 @@ export function passPlatformConfig(
  * Composition root of the Pass API: each account's vault, encrypted on its devices (its web
  * client, its browser extension through native sessions), kept here without being read.
  */
-export function createPassApp({ database, config, logger, fetch, now }: PassAppOptions) {
+export function createPassApp({
+  database,
+  config,
+  logger,
+  fetch,
+  now,
+  fetchPublic,
+}: PassAppOptions) {
   const platform = createPlatform({
     database,
     config: passPlatformConfig(config, fetch),
@@ -56,6 +67,7 @@ export function createPassApp({ database, config, logger, fetch, now }: PassAppO
     now,
   });
   const maintenance = createMaintenance({ vaultService, logger });
+  const siteIconService = createSiteIconService({ fetchPublic });
 
   const app = createApiApp({
     publicUrl: config.publicUrl,
@@ -63,6 +75,7 @@ export function createPassApp({ database, config, logger, fetch, now }: PassAppO
       platform.routes,
       createVaultRoutes({ vaultService, requirePermissions: platform.requirePermissions }),
       createUnlockKeyRoutes({ unlockKeyService, requirePermissions: platform.requirePermissions }),
+      createSiteIconRoutes({ siteIconService, requirePermissions: platform.requirePermissions }),
     ],
     webClient: config.webRoot
       ? { root: config.webRoot, serverPrefixes: ['/api/', '/.well-known/'] }

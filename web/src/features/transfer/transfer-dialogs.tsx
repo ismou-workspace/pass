@@ -1,4 +1,8 @@
-import { useCheckPassword, useImportItems } from '@ismou-workspace/pass-contracts/client';
+import {
+  useCheckPassword,
+  useImportItems,
+  useSaveItem,
+} from '@ismou-workspace/pass-contracts/client';
 import { WrongPasswordError } from '@ismou-workspace/pass-contracts/vault';
 import {
   Button,
@@ -24,11 +28,13 @@ import {
   Text,
   useFilePicker,
 } from '@ismou-workspace/ui';
-import { type FormEvent, useState } from 'react';
+import { useMutation } from '@tanstack/react-query';
+import { type FormEvent, useMemo, useState } from 'react';
 import { useMessages } from '../../translations';
 import { useVaultItems } from '../items/use-vault-items';
 import { downloadText } from './download';
 import { toCsv, toPassJson } from './exporters';
+import { planImport } from './import-plan';
 import { type ImportResult, parseImport, UnreadableImportError } from './importers';
 
 interface DialogProps {
@@ -39,8 +45,9 @@ interface DialogProps {
 function ImportForm({ onDone }: { onDone: () => void }) {
   const t = useMessages();
   const m = t.transfer;
-  const { vaults } = useVaultItems();
+  const { vaults, items } = useVaultItems();
   const importItems = useImportItems();
+  const saveItem = useSaveItem();
   const [result, setResult] = useState<ImportResult>();
   const [readError, setReadError] = useState<string>();
   const [vaultId, setVaultId] = useState(vaults[0]?.id ?? '');
@@ -65,6 +72,24 @@ function ImportForm({ onDone }: { onDone: () => void }) {
   }));
   const current = options.find((option) => option.value === vaultId);
   const count = result?.items.length ?? 0;
+  const plan = useMemo(() => planImport(result?.items ?? [], items), [result, items]);
+  const toCreate = plan.create.length;
+  const passkeyCount = plan.passkeys.reduce((total, { added }) => total + added.length, 0);
+  const run = useMutation({
+    mutationFn: async () => {
+      if (toCreate > 0)
+        await importItems.mutateAsync({ vaultId, contents: plan.create, onProgress: setDone });
+      for (const { item, added } of plan.passkeys) {
+        if (item.content.type !== 'login') continue;
+        await saveItem.mutateAsync({
+          item,
+          vaultId: item.vaultId,
+          content: { ...item.content, passkeys: [...item.content.passkeys, ...added] },
+        });
+      }
+    },
+    onSuccess: onDone,
+  });
 
   return (
     <Stack gap="lg">
@@ -79,7 +104,11 @@ function ImportForm({ onDone }: { onDone: () => void }) {
       </div>
       {readError && <Text muted>{readError}</Text>}
       {result && (
-        <Text>{count > 0 ? m.found(count, t.formats[result.format]) : m.nothingFound}</Text>
+        <Stack gap="xs">
+          <Text>{count > 0 ? m.found(count, t.formats[result.format]) : m.nothingFound}</Text>
+          {plan.existing > 0 && <Text muted>{m.existing(plan.existing)}</Text>}
+          {passkeyCount > 0 && <Text muted>{m.passkeysAdded(passkeyCount)}</Text>}
+        </Stack>
       )}
       {current && options.length > 1 && (
         <FormField label={m.into} htmlFor="import-vault">
@@ -95,24 +124,22 @@ function ImportForm({ onDone }: { onDone: () => void }) {
           </DropdownMenu>
         </FormField>
       )}
-      <ErrorAlert title={m.failed} error={importItems.error} />
+      <ErrorAlert title={m.failed} error={run.error} />
       {picker.input}
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="outline">{t.common.cancel}</Button>
         </DialogClose>
         <Button
-          disabled={count === 0 || !vaultId}
-          loading={importItems.isPending}
-          onClick={() =>
-            result &&
-            importItems.mutate(
-              { vaultId, contents: result.items, onProgress: setDone },
-              { onSuccess: onDone },
-            )
-          }
+          disabled={(toCreate === 0 && passkeyCount === 0) || !vaultId}
+          loading={run.isPending}
+          onClick={() => run.mutate()}
         >
-          {importItems.isPending ? m.importing(done, count) : m.import(count)}
+          {run.isPending && toCreate > 0
+            ? m.importing(done, toCreate)
+            : toCreate > 0
+              ? m.import(toCreate)
+              : m.addPasskeys(passkeyCount)}
         </Button>
       </DialogFooter>
     </Stack>

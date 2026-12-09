@@ -1,5 +1,6 @@
 import {
   type CustomField,
+  decodeBase64Url,
   encodeBase64Url,
   type ItemContentInput,
   ItemContentSchema,
@@ -7,6 +8,7 @@ import {
   type Passkey,
   siteTitle,
 } from '@ismou-workspace/pass-contracts/vault';
+import { decode as decodeMessagePack } from '@msgpack/msgpack';
 import { unzipSync } from 'fflate';
 import Papa from 'papaparse';
 
@@ -209,6 +211,79 @@ function fromBitwardenJson(data: Json): ItemContentInput[] {
   });
 }
 
+/** The DER around a P-256 private key `d` and its public point `x`, `y`, as PKCS#8 has it. */
+const P256_PKCS8_HEAD = fromHex(
+  '308187020100301306072a8648ce3d020106082a8648ce3d030107046d306b0201010420',
+);
+const P256_PKCS8_PUBLIC = fromHex('a14403420004');
+
+function fromHex(hex: string): Uint8Array {
+  return Uint8Array.from(hex.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16));
+}
+
+/** Bytes as Proton writes them: a MessagePack array of integers (or a `bin`). */
+function protonBytes(value: unknown): Uint8Array | undefined {
+  if (value instanceof Uint8Array) return value;
+  if (
+    Array.isArray(value) &&
+    value.every((byte) => Number.isInteger(byte) && byte >= 0 && byte <= 255)
+  )
+    return Uint8Array.from(value as number[]);
+  return undefined;
+}
+
+/** A value of one of Proton's enums (`{ t: 'int', c: -4 }`): its content. */
+const untagged = (value: unknown): unknown => {
+  const object = asObject(value);
+  return 't' in object && 'c' in object ? object.c : value;
+};
+
+/**
+ * A passkey of Proton Pass' export: its `content` is MessagePack (`{ c: bytes, v: 1 }`) of
+ * MessagePack (the authenticator's key, as COSE parameters, its credential and user ids). ES256
+ * only, as Pass signs; anything else or damaged is left out.
+ */
+export function protonPasskey(entry: Json): Passkey | undefined {
+  try {
+    const outer = asObject(decodeMessagePack(decodeBase64Url(base64Url(str(entry.content)))));
+    const innerBytes = protonBytes(outer.c);
+    if (!innerBytes) return undefined;
+    const inner = asObject(decodeMessagePack(innerBytes));
+    const key = asObject(inner.key);
+    if (untagged(key.kty) !== 'EC2' || untagged(key.alg) !== 'ES256') return undefined;
+    const parameters = new Map<number, unknown>();
+    for (const pair of asArray(key.par)) {
+      const [label, value] = asArray(pair);
+      parameters.set(Number(untagged(label)), untagged(value));
+    }
+    // crv: an i128 in little-endian bytes; P-256 is 1.
+    const curve = protonBytes(asObject(parameters.get(-1)).inner);
+    if (curve?.[0] !== 1 || curve.slice(1).some((byte) => byte !== 0)) return undefined;
+    const [x, y, d] = [-2, -3, -4].map((label) => protonBytes(parameters.get(label)));
+    const credentialId = protonBytes(inner.cid);
+    const rpId = str(inner.rid) || str(entry.rpId);
+    if (x?.length !== 32 || y?.length !== 32 || d?.length !== 32 || !credentialId || !rpId)
+      return undefined;
+    const privateKey = new Uint8Array([...P256_PKCS8_HEAD, ...d, ...P256_PKCS8_PUBLIC, ...x, ...y]);
+    const userHandle = protonBytes(inner.uhd);
+    const createdAt = Number(entry.createTime);
+    return {
+      credentialId: encodeBase64Url(credentialId),
+      rpId,
+      rpName: str(entry.rpName),
+      userHandle: userHandle ? encodeBase64Url(userHandle) : base64Url(str(entry.userHandle)),
+      userName: str(inner.un) || str(entry.userName),
+      userDisplayName: str(inner.udn) || str(entry.userDisplayName),
+      privateKey: encodeBase64Url(privateKey),
+      algorithm: -7,
+      counter: Number(inner.cnt) || 0,
+      createdAt: new Date(createdAt > 0 ? createdAt * 1000 : Date.now()).toISOString(),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 function protonFields(raw: unknown): CustomField[] {
   return asArray(raw).map((entry) => {
     const object = asObject(entry);
@@ -247,6 +322,9 @@ function fromProtonJson(data: Json): ItemContentInput[] {
               password: str(content.password),
               totp: str(content.totpUri),
               urls: asArray(content.urls).map(str),
+              passkeys: asArray(content.passkeys).flatMap(
+                (passkey) => protonPasskey(asObject(passkey)) ?? [],
+              ),
             }),
           ];
         }
