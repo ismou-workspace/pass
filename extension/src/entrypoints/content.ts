@@ -1,0 +1,110 @@
+import { browser } from 'wxt/browser';
+import { defineContentScript } from 'wxt/utils/define-content-script';
+import { watchSubmissions } from '../content/capture';
+import { fillForm, targetForm } from '../content/fill';
+import { createOverlay } from '../content/overlay';
+import { type PageForm, scanForms } from '../content/page-forms';
+import { bridgePasskeys } from '../content/passkey-bridge';
+import { ask } from '../shared/messaging';
+import type { TabMessage } from '../shared/protocol';
+
+/** Fields come and go in pages built by script: scanned again once the page settles. */
+const RESCAN_DELAY_MS = 300;
+
+export default defineContentScript({
+  matches: ['<all_urls>'],
+  allFrames: true,
+  runAt: 'document_start',
+  main() {
+    bridgePasskeys(window);
+
+    const extensionOrigin = new URL(browser.runtime.getURL('/')).origin;
+    let forms: PageForm[] = [];
+    let menuToken: string | undefined;
+
+    const overlay = createOverlay(document, {
+      extensionOrigin,
+      openMenu: async (field, form) => {
+        const opened = await ask('menu-open', { field, form }).catch(() => null);
+        menuToken = opened?.token;
+        return opened ? `${browser.runtime.getURL('/menu.html')}#${opened.token}` : undefined;
+      },
+      closeMenu: () => {
+        if (menuToken) void ask('menu-close', { token: menuToken }).catch(() => {});
+        menuToken = undefined;
+      },
+    });
+
+    const scan = () => {
+      forms = scanForms(document);
+      overlay.update(forms);
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const scheduleScan = () => {
+      clearTimeout(timer);
+      timer = setTimeout(scan, RESCAN_DELAY_MS);
+    };
+
+    const start = () => {
+      scan();
+      new MutationObserver(scheduleScan).observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['type', 'autocomplete', 'style', 'class', 'hidden', 'disabled'],
+      });
+      watchSubmissions(
+        document,
+        () => forms,
+        (submission) => void ask('captured', { submission }).catch(() => {}),
+      );
+      // A sign-in field taking the focus opens the suggestions, when some match.
+      document.addEventListener(
+        'focusin',
+        (event) => {
+          const field = overlay.fieldOf(event.target as Element);
+          if (field?.form.kind !== 'sign-in') return;
+          const input = event.target as HTMLInputElement;
+          if (input.value) return;
+          void ask('auto-open', { form: field.form.kind })
+            .then((open) => {
+              if (open && document.activeElement === input) void overlay.openMenu(input);
+            })
+            .catch(() => {});
+        },
+        true,
+      );
+      // The top frame shows what a submission on the page before left to ask.
+      if (window.top === window) {
+        void ask('pending-notification', {})
+          .then((pending) => {
+            if (pending)
+              overlay.showNotification(
+                `${browser.runtime.getURL('/notification.html')}#${pending.token}`,
+              );
+          })
+          .catch(() => {});
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, { once: true });
+    } else {
+      start();
+    }
+
+    browser.runtime.onMessage.addListener((message: unknown) => {
+      const told = message as TabMessage;
+      if (told.type === 'fill') {
+        forms = scanForms(document);
+        const form = targetForm(forms, told.values, document.activeElement);
+        if (form) fillForm(form, told.values, told.sites, window.location.href);
+        overlay.closeMenu();
+      } else if (told.type === 'show-notification') {
+        overlay.showNotification(`${browser.runtime.getURL('/notification.html')}#${told.token}`);
+      } else if (told.type === 'close-menu') {
+        overlay.closeMenu();
+      }
+      return false;
+    });
+  },
+});

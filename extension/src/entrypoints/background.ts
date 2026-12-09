@@ -1,0 +1,194 @@
+import { setAppTransport } from '@ismou-workspace/app-client';
+import { loginsForSite } from '@ismou-workspace/pass-contracts/vault';
+import { browser } from 'wxt/browser';
+import { defineBackground } from 'wxt/utils/define-background';
+import { z } from 'zod';
+import { passSession, renewPassSession, signIn, signOut, status } from '../background/account';
+import {
+  act,
+  captured,
+  closeMenu,
+  type FrameOf,
+  fillBest,
+  fillItem,
+  menuState,
+  notificationState,
+  openMenu,
+  passkeyCreate,
+  passkeyGet,
+  pendingNotification,
+  pickFromMenu,
+  shouldAutoOpen,
+  tabGone,
+} from '../background/autofill';
+import { checkAutoLock, lock, refreshVault, touch, vaultData } from '../background/vault';
+import { answerRequests } from '../shared/messaging';
+import { preferences } from '../shared/storage';
+import { extensionTransport } from '../shared/transport';
+
+/** The brand's cyan, behind the count of the site's logins. */
+const BADGE_COLOR = '#0f919c';
+
+type Sender = Parameters<Parameters<typeof browser.runtime.onMessage.addListener>[0]>[1];
+
+/** A request of the extension's own pages (the popup, the in-page frames). */
+function fromExtensionPage(sender: Sender): void {
+  if (!sender.url?.startsWith(browser.runtime.getURL('/'))) {
+    throw new Error('Only the extension’s pages may ask this.');
+  }
+}
+
+/** A request of a content script: the frame it runs in, as the browser names it. */
+function frameOf(sender: Sender): FrameOf {
+  const tabId = sender.tab?.id;
+  if (tabId === undefined || !sender.url || sender.url.startsWith(browser.runtime.getURL('/'))) {
+    throw new Error('Only pages’ content scripts may ask this.');
+  }
+  return { tabId, frameId: sender.frameId ?? 0, url: sender.url };
+}
+
+async function updateBadge(tabId: number, url: string | undefined): Promise<void> {
+  const data = url ? await vaultData().catch(() => undefined) : undefined;
+  const count = data && url ? loginsForSite(data.items, url).length : 0;
+  await browser.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR }).catch(() => {});
+  await browser.action
+    .setBadgeText({ tabId, text: count > 0 ? String(count) : '' })
+    .catch(() => {});
+}
+
+async function updateActiveBadge(): Promise<void> {
+  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+  if (tab?.id !== undefined) await updateBadge(tab.id, tab.url);
+}
+
+// Extension pages forbid `eval`: zod checks without compiling.
+z.config({ jitless: true });
+
+export default defineBackground(() => {
+  setAppTransport(extensionTransport({ current: passSession, renew: renewPassSession }));
+
+  answerRequests({
+    status: async () => status(),
+    'sign-in': async ({ coreUrl }, sender) => {
+      fromExtensionPage(sender);
+      return signIn(coreUrl);
+    },
+    'sign-out': async (_request, sender) => {
+      fromExtensionPage(sender);
+      await signOut();
+      return null;
+    },
+    session: async (_request, sender) => {
+      fromExtensionPage(sender);
+      return passSession();
+    },
+    'renew-session': async ({ token }, sender) => {
+      fromExtensionPage(sender);
+      return renewPassSession(token);
+    },
+    lock: async (_request, sender) => {
+      fromExtensionPage(sender);
+      await lock();
+      return null;
+    },
+    activity: async () => {
+      await touch();
+      return null;
+    },
+    'refresh-vault': async (_request, sender) => {
+      fromExtensionPage(sender);
+      await refreshVault();
+      return null;
+    },
+    'fill-item': async ({ tabId, itemId }, sender) => {
+      fromExtensionPage(sender);
+      const data = await vaultData();
+      const item = data?.items.find((candidate) => candidate.id === itemId);
+      if (!item) return { filled: false };
+      await touch();
+      const form =
+        item.content.type === 'card'
+          ? 'card'
+          : item.content.type === 'identity'
+            ? 'identity'
+            : 'sign-in';
+      await fillItem(tabId, item, form);
+      return { filled: true };
+    },
+    'menu-open': async ({ field, form }, sender) => openMenu(frameOf(sender), field, form),
+    'menu-state': async ({ token }, sender) => {
+      fromExtensionPage(sender);
+      return menuState(token);
+    },
+    'menu-pick': async ({ token, pick }, sender) => {
+      fromExtensionPage(sender);
+      return pickFromMenu(token, pick);
+    },
+    'menu-close': async ({ token }) => {
+      closeMenu(token);
+      return null;
+    },
+    'auto-open': async ({ form }, sender) => shouldAutoOpen(frameOf(sender), form),
+    captured: async ({ submission }, sender) => {
+      await captured(frameOf(sender), submission);
+      return null;
+    },
+    'pending-notification': async (_request, sender) => pendingNotification(frameOf(sender).tabId),
+    'notification-state': async ({ token }, sender) => {
+      fromExtensionPage(sender);
+      return notificationState(token);
+    },
+    'notification-act': async ({ token, action }, sender) => {
+      fromExtensionPage(sender);
+      await act(token, action);
+      return null;
+    },
+    'passkey-create': async ({ passkey }, sender) => passkeyCreate(frameOf(sender), passkey),
+    'passkey-get': async ({ passkey }, sender) => passkeyGet(frameOf(sender), passkey),
+  });
+
+  // Unlocked in a page (the popup, a frame): the vault is read, the badges counted.
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'session' || !('vaultKey' in changes)) return;
+    if (changes.vaultKey?.newValue) {
+      void touch();
+      void refreshVault()
+        .then(updateActiveBadge)
+        .catch(() => {});
+    } else {
+      void updateActiveBadge();
+    }
+  });
+
+  browser.alarms.create('auto-lock', { periodInMinutes: 1 });
+  browser.alarms.create('refresh', { periodInMinutes: 5 });
+  browser.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === 'auto-lock') void checkAutoLock();
+    if (alarm.name === 'refresh') {
+      void vaultData()
+        .then((data) => (data ? refreshVault() : undefined))
+        .catch(() => {});
+    }
+  });
+
+  browser.idle.onStateChanged.addListener((state) => {
+    if (state !== 'locked') return;
+    void preferences().then((chosen) => (chosen.lockOnIdle ? lock() : undefined));
+  });
+
+  browser.commands.onCommand.addListener((command) => {
+    if (command !== 'autofill') return;
+    void browser.tabs.query({ active: true, currentWindow: true }).then(([tab]) => {
+      if (tab?.id !== undefined && tab.url) void fillBest(tab.id, tab.url);
+    });
+  });
+
+  browser.tabs.onActivated.addListener(({ tabId }) => {
+    void browser.tabs.get(tabId).then((tab) => updateBadge(tabId, tab.url));
+  });
+  browser.tabs.onUpdated.addListener((tabId, change, tab) => {
+    if (change.status === 'loading' && change.url) tabGone(tabId);
+    if (change.status === 'complete') void updateBadge(tabId, tab.url);
+  });
+  browser.tabs.onRemoved.addListener((tabId) => tabGone(tabId));
+});

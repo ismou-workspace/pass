@@ -1,0 +1,45 @@
+{
+  "name": "@ismou-workspace/pass-extension",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pass for Chrome and Firefox: fills in logins, codes and passkeys, and saves the new ones.",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build && wxt build -b firefox",
+    "zip": "wxt zip && wxt zip -b firefox",
+    "sign:firefox": "web-ext sign --channel unlisted --source-dir .output/firefox-mv3 --artifacts-dir .output",
+    "typecheck": "wxt prepare && tsc --project tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@ismou-workspace/app-client": "catalog:",
+    "@ismou-workspace/contracts": "catalog:",
+    "@ismou-workspace/pass-contracts": "workspace:^",
+    "@ismou-workspace/pass-ui": "workspace:^",
+    "@ismou-workspace/translations": "catalog:",
+    "@ismou-workspace/ui": "catalog:",
+    "@phosphor-icons/react": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "cborg": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "tldts": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@ismou-workspace/tsconfig": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@wxt-dev/module-react": "catalog:",
+    "jsdom": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "web-ext": "catalog:",
+    "wxt": "catalog:"
+  }
+}
