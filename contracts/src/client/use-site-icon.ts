@@ -23,7 +23,8 @@ export function useSiteIcon(host: string | undefined): string | undefined {
       return URL.createObjectURL(await response.blob());
     },
     enabled,
-    staleTime: Number.POSITIVE_INFINITY,
+    // A picture for the session; none (the site wasn't reached) asked again after a while.
+    staleTime: (query) => (query.state.data ? Number.POSITIVE_INFINITY : 5 * 60 * 1000),
     gcTime: Number.POSITIVE_INFINITY,
     retry: false,
   });
