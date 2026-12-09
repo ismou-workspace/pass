@@ -45,10 +45,10 @@ export default defineConfig({
     ...(browser === 'firefox'
       ? {
           browser_specific_settings: {
-            // 128: content scripts in the page's world (passkeys).
+            // 140: content scripts in the page's world (passkeys, 128), data collection declared (140).
             gecko: {
               id: FIREFOX_ID,
-              strict_min_version: '128.0',
+              strict_min_version: '140.0',
               // Nothing reaches its makers: the vault goes, encrypted, to the person's own Ismou.
               data_collection_permissions: { required: ['none'] },
             },
