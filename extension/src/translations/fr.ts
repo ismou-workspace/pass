@@ -56,7 +56,7 @@ export const fr: Translation<ExtensionMessages> = {
     lockOnIdle: "Verrouiller quand l'ordinateur se verrouille",
     openOnFocus: 'Proposer les suggestions dès qu’un champ de connexion est sélectionné',
     openOnFocusHint:
-      "Quand Ismou Pass a un identifiant pour le site. L'icône du champ les montre toujours.",
+      "Quand le champ est vide et qu'Ismou Pass a un identifiant pour le site. L'icône du champ les montre toujours.",
     pin: 'Code PIN',
     pinOn: 'Ce navigateur se déverrouille avec un code PIN.',
     pinOff: 'Déverrouiller avec un code PIN court au lieu de votre mot de passe principal.',

@@ -53,7 +53,7 @@ export const en = {
     lockOnIdle: 'Lock when the computer locks',
     openOnFocus: 'Show suggestions as a sign-in field is selected',
     openOnFocusHint:
-      'When Ismou Pass has a login for the site. The field’s icon always shows them.',
+      'When the field is empty and Ismou Pass has a login for the site. The field’s icon always shows them.',
     pin: 'PIN',
     pinOn: 'This browser unlocks with a PIN.',
     pinOff: 'Unlock with a short PIN instead of your master password.',

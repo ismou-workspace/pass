@@ -62,7 +62,9 @@ export default defineContentScript({
         () => forms,
         (submission) => void ask('captured', { submission }).catch(() => {}),
       );
-      // A sign-in field taking the focus opens the suggestions, when some match.
+      // An empty sign-in field taking the focus opens the suggestions, when some match. A filled
+      // one doesn't (its mark at its end still does): checked again once the background answers,
+      // as a fill focuses each field before it writes its value.
       document.addEventListener(
         'focusin',
         (event) => {
@@ -72,7 +74,9 @@ export default defineContentScript({
           if (input.value) return;
           void ask('auto-open', { form: field.form.kind })
             .then((open) => {
-              if (open && document.activeElement === input) void overlay.openMenu(input, false);
+              if (open && document.activeElement === input && !input.value) {
+                void overlay.openMenu(input, false);
+              }
             })
             .catch(() => {});
         },
