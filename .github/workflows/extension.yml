@@ -45,7 +45,7 @@ jobs:
           pnpm --filter @ismou-workspace/pass-extension exec wxt build -b firefox
           pnpm --filter @ismou-workspace/pass-extension sign:firefox
           # web-ext names it after a hash of the add-on's id: named as the zips instead.
-          mv extension/.output/*.xpi "extension/.output/pass-${GITHUB_REF_NAME#v}-firefox.xpi"
+          mv extension/.output/*.xpi "extension/.output/ismou-pass-${GITHUB_REF_NAME#v}-firefox.xpi"
       - name: Attach them to the release
         run: |
           # release.yml makes the release: wait for it (it builds the app first).

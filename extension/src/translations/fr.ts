@@ -3,7 +3,7 @@ import type { ExtensionMessages } from './en';
 
 export const fr: Translation<ExtensionMessages> = {
   app: {
-    name: 'Pass',
+    name: 'Ismou Pass',
     openWeb: 'Ouvrir Pass',
     lock: 'Verrouiller',
     back: 'Retour',
@@ -13,14 +13,15 @@ export const fr: Translation<ExtensionMessages> = {
     newLogin: 'Nouvel identifiant',
   },
   signIn: {
-    heading: 'Se connecter à Pass',
-    description: "Avec votre compte Ismou : Pass pour ce navigateur est l'une de ses applications.",
+    heading: 'Se connecter à Ismou Pass',
+    description:
+      "Pass, le gestionnaire de mots de passe d'Ismou, dans ce navigateur : connectez-vous avec votre compte Ismou.",
     address: 'Adresse de votre Ismou',
     placeholder: 'ismou.exemple.fr',
     submit: 'Se connecter',
     failed: 'La connexion a échoué',
     permission:
-      'Pass doit atteindre les sites où vous vous connectez : autorisez-le quand votre navigateur le demande.',
+      'Ismou Pass doit atteindre les sites où vous vous connectez : autorisez-le quand votre navigateur le demande.',
   },
   setup: {
     heading: "Configurez d'abord Pass",
@@ -29,7 +30,7 @@ export const fr: Translation<ExtensionMessages> = {
     open: 'Configurer Pass',
   },
   unlock: {
-    heading: 'Pass est verrouillé',
+    heading: 'Ismou Pass est verrouillé',
     signedInAs: (email: string) => `Connecté en tant que ${email}`,
   },
   popup: {
@@ -48,14 +49,14 @@ export const fr: Translation<ExtensionMessages> = {
   },
   settings: {
     autoLock: 'Verrouiller après',
-    autoLockHint: 'Pass se verrouille aussi à la fermeture du navigateur.',
+    autoLockHint: 'Ismou Pass se verrouille aussi à la fermeture du navigateur.',
     never: 'Seulement à la fermeture du navigateur',
     minutes: (count: number) =>
       count < 60 ? `${count} minutes` : count === 60 ? '1 heure' : `${count / 60} heures`,
     lockOnIdle: "Verrouiller quand l'ordinateur se verrouille",
     openOnFocus: 'Proposer les suggestions dès qu’un champ de connexion est sélectionné',
     openOnFocusHint:
-      "Quand Pass a un identifiant pour le site. L'icône du champ les montre toujours.",
+      "Quand Ismou Pass a un identifiant pour le site. L'icône du champ les montre toujours.",
     pin: 'Code PIN',
     pinOn: 'Ce navigateur se déverrouille avec un code PIN.',
     pinOff: 'Déverrouiller avec un code PIN court au lieu de votre mot de passe principal.',
@@ -74,13 +75,13 @@ export const fr: Translation<ExtensionMessages> = {
   },
   menu: {
     noItem: 'Aucun élément pour ce site',
-    noItemDescription: (host: string) => `Pass n'a pas encore d'identifiant pour ${host}.`,
+    noItemDescription: (host: string) => `Ismou Pass n'a pas encore d'identifiant pour ${host}.`,
     newLogin: 'Nouvel identifiant',
     useGenerated: 'Utiliser un mot de passe robuste',
     generatedHint: "Créé pour ce site, gardé dans l'historique du générateur.",
     useEmail: (email: string) => `Utiliser ${email}`,
     signUp: 'Inscription',
-    signedOut: "Connectez-vous à Pass depuis son bouton dans la barre d'outils.",
+    signedOut: "Connectez-vous à Ismou Pass depuis son bouton dans la barre d'outils.",
     noVault: 'Configurez Pass pour remplir vos identifiants.',
     setUp: 'Configurer Pass',
     expired: 'Ouvrez-le de nouveau.',
@@ -89,11 +90,11 @@ export const fr: Translation<ExtensionMessages> = {
     noCode: 'Aucun code à deux facteurs pour ce site.',
     noCard: 'Aucune carte enregistrée.',
     noIdentity: 'Aucune identité enregistrée.',
-    locked: 'Pass est verrouillé.',
-    unlock: 'Déverrouiller Pass',
+    locked: 'Ismou Pass est verrouillé.',
+    unlock: 'Déverrouiller Ismou Pass',
   },
   notification: {
-    saveTitle: 'Enregistrer cet identifiant dans Pass ?',
+    saveTitle: 'Enregistrer cet identifiant dans Ismou Pass ?',
     updateTitle: 'Mettre à jour le mot de passe enregistré ?',
     updateDescription: (title: string) =>
       `Le nouveau mot de passe va dans « ${title} », l'ancien dans son historique.`,
@@ -102,7 +103,7 @@ export const fr: Translation<ExtensionMessages> = {
     notNow: 'Pas maintenant',
     never: 'Jamais pour ce site',
     vault: 'Coffre',
-    unlockFirst: 'Pass est verrouillé : déverrouillez-le pour répondre.',
+    unlockFirst: 'Ismou Pass est verrouillé : déverrouillez-le pour répondre.',
     passkeyCreateTitle: (host: string) => `Enregistrer une clé d'accès pour ${host} ?`,
     passkeyCreateDescription:
       'Pass la garde avec vos identifiants, sur chaque appareil où vous utilisez Pass.',
@@ -110,11 +111,11 @@ export const fr: Translation<ExtensionMessages> = {
     newLogin: 'Un nouvel identifiant',
     savePasskey: "Enregistrer la clé d'accès",
     passkeyGetTitle: (host: string) => `Se connecter à ${host} avec une clé d'accès`,
-    noPasskey: "Pass n'a aucune clé d'accès pour ce site.",
+    noPasskey: "Ismou Pass n'a aucune clé d'accès pour ce site.",
     elsewhere: 'Utiliser un autre appareil ou une clé',
     failed: "Cela n'a pas pu être fait",
     done: 'Terminé',
-    saved: 'Enregistré dans Pass.',
+    saved: 'Enregistré dans Ismou Pass.',
     close: 'Fermer',
   },
 };

@@ -621,7 +621,7 @@ export async function act(token: string, action: NotificationAction): Promise<vo
       passkey.resolve({
         kind: 'error',
         name: 'InvalidStateError',
-        message: 'This account has a passkey in Pass already.',
+        message: 'This account has a passkey in Ismou Pass already.',
       });
       return;
     }
@@ -725,7 +725,7 @@ export async function passkeyCreate(
     return {
       kind: 'error',
       name: 'InvalidStateError',
-      message: 'This account has a passkey in Pass already.',
+      message: 'This account has a passkey in Ismou Pass already.',
     };
   }
   return waitForPerson(frame, origin, { kind: 'passkey-create', passkey: request, rpId }, true);

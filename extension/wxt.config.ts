@@ -17,14 +17,14 @@ export default defineConfig({
   imports: false,
   manifestVersion: 3,
   manifest: ({ browser }) => ({
-    name: 'Pass',
+    name: 'Ismou Pass',
     description: 'Your Ismou passwords, codes and passkeys, filled in where you sign in.',
     permissions: ['storage', 'identity', 'alarms', 'idle', 'activeTab'],
     // Every site: Pass finds the fields to fill wherever you sign in, and reaches your Ismou.
     host_permissions: ['<all_urls>'],
     icons: { 16: 'icon/16.png', 32: 'icon/32.png', 48: 'icon/48.png', 128: 'icon/128.png' },
     action: {
-      default_title: 'Pass',
+      default_title: 'Ismou Pass',
       default_icon: { 16: 'icon/16.png', 32: 'icon/32.png' },
     },
     commands: {
@@ -57,6 +57,6 @@ export default defineConfig({
       : { key: CHROME_KEY, minimum_chrome_version: '116' }),
   }),
   // `pass-0.2.0-chrome.zip`: what each release attaches.
-  zip: { artifactTemplate: 'pass-{{version}}-{{browser}}.zip', zipSources: false },
+  zip: { artifactTemplate: 'ismou-pass-{{version}}-{{browser}}.zip', zipSources: false },
   vite: () => ({ plugins: [tailwindcss()] }),
 });

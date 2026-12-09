@@ -1,7 +1,7 @@
 /** Every text of the extension, in English: the source of the other languages. */
 export const en = {
   app: {
-    name: 'Pass',
+    name: 'Ismou Pass',
     openWeb: 'Open Pass',
     lock: 'Lock',
     back: 'Back',
@@ -11,13 +11,15 @@ export const en = {
     newLogin: 'New login',
   },
   signIn: {
-    heading: 'Sign in to Pass',
-    description: 'With your Ismou account: Pass for this browser is one of its apps.',
+    heading: 'Sign in to Ismou Pass',
+    description:
+      "Pass, Ismou's password manager, in this browser: sign in with your Ismou account.",
     address: 'Your Ismou address',
     placeholder: 'ismou.example.com',
     submit: 'Sign in',
     failed: 'The sign-in failed',
-    permission: 'Pass needs to reach the sites you sign in to: allow it when your browser asks.',
+    permission:
+      'Ismou Pass needs to reach the sites you sign in to: allow it when your browser asks.',
   },
   setup: {
     heading: 'Set up Pass first',
@@ -25,7 +27,7 @@ export const en = {
     open: 'Set up Pass',
   },
   unlock: {
-    heading: 'Pass is locked',
+    heading: 'Ismou Pass is locked',
     signedInAs: (email: string) => `Signed in as ${email}`,
   },
   popup: {
@@ -44,13 +46,14 @@ export const en = {
   },
   settings: {
     autoLock: 'Lock after',
-    autoLockHint: 'Pass also locks when the browser closes.',
+    autoLockHint: 'Ismou Pass also locks when the browser closes.',
     never: 'Only when the browser closes',
     minutes: (count: number) =>
       count < 60 ? `${count} minutes` : count === 60 ? '1 hour' : `${count / 60} hours`,
     lockOnIdle: 'Lock when the computer locks',
     openOnFocus: 'Show suggestions as a sign-in field is selected',
-    openOnFocusHint: 'When Pass has a login for the site. The field’s icon always shows them.',
+    openOnFocusHint:
+      'When Ismou Pass has a login for the site. The field’s icon always shows them.',
     pin: 'PIN',
     pinOn: 'This browser unlocks with a PIN.',
     pinOff: 'Unlock with a short PIN instead of your master password.',
@@ -69,13 +72,13 @@ export const en = {
   },
   menu: {
     noItem: 'No item for this site',
-    noItemDescription: (host: string) => `Pass has no login for ${host} yet.`,
+    noItemDescription: (host: string) => `Ismou Pass has no login for ${host} yet.`,
     newLogin: 'New login',
     useGenerated: 'Use a strong password',
     generatedHint: 'Made for this site, kept in the generator’s history.',
     useEmail: (email: string) => `Use ${email}`,
     signUp: 'Signing up',
-    signedOut: 'Sign in to Pass from its button in the toolbar.',
+    signedOut: 'Sign in to Ismou Pass from its button in the toolbar.',
     noVault: 'Set up Pass to fill in your logins.',
     setUp: 'Set up Pass',
     expired: 'Open it again.',
@@ -84,11 +87,11 @@ export const en = {
     noCode: 'No two-factor code for this site.',
     noCard: 'No card saved yet.',
     noIdentity: 'No identity saved yet.',
-    locked: 'Pass is locked.',
-    unlock: 'Unlock Pass',
+    locked: 'Ismou Pass is locked.',
+    unlock: 'Unlock Ismou Pass',
   },
   notification: {
-    saveTitle: 'Save this login in Pass?',
+    saveTitle: 'Save this login in Ismou Pass?',
     updateTitle: 'Update the saved password?',
     updateDescription: (title: string) =>
       `The new password goes in “${title}”, the old one in its history.`,
@@ -97,18 +100,18 @@ export const en = {
     notNow: 'Not now',
     never: 'Never for this site',
     vault: 'Vault',
-    unlockFirst: 'Pass is locked: unlock it to answer.',
+    unlockFirst: 'Ismou Pass is locked: unlock it to answer.',
     passkeyCreateTitle: (host: string) => `Save a passkey for ${host}?`,
     passkeyCreateDescription: 'Pass keeps it with your logins, on every device where you use Pass.',
     passkeyInto: 'Keep it in',
     newLogin: 'A new login',
     savePasskey: 'Save the passkey',
     passkeyGetTitle: (host: string) => `Sign in to ${host} with a passkey`,
-    noPasskey: 'Pass has no passkey for this site.',
+    noPasskey: 'Ismou Pass has no passkey for this site.',
     elsewhere: 'Use another device or key',
     failed: 'This could not be done',
     done: 'Done',
-    saved: 'Saved in Pass.',
+    saved: 'Saved in Ismou Pass.',
     close: 'Close',
   },
 };

@@ -153,7 +153,7 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
     attach();
     const frame = document.createElement('iframe');
     frame.src = src;
-    frame.title = 'Pass';
+    frame.title = 'Ismou Pass';
     frame.style.height = '0px';
     frame.setAttribute('allow', 'clipboard-write');
     shadow.append(frame);
@@ -166,7 +166,7 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
     notification?.remove();
     const frame = document.createElement('iframe');
     frame.src = src;
-    frame.title = 'Pass';
+    frame.title = 'Ismou Pass';
     frame.style.top = '12px';
     frame.style.right = '12px';
     frame.style.width = `${NOTIFICATION_WIDTH}px`;
@@ -245,8 +245,8 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'icon';
-        button.title = 'Pass';
-        button.setAttribute('aria-label', 'Pass');
+        button.title = 'Ismou Pass';
+        button.setAttribute('aria-label', 'Ismou Pass');
         button.append(markElement(document));
         button.addEventListener('mousedown', (event) => event.preventDefault());
         button.addEventListener('click', (event) => {
