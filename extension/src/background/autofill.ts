@@ -32,7 +32,7 @@ import type {
   Submission,
   Suggestion,
 } from '../shared/protocol';
-import { local, preferences } from '../shared/storage';
+import { local, preferences, session } from '../shared/storage';
 import { assertPasskey, createPasskey, rpIdAllowed } from './authenticator';
 import {
   changeItem,
@@ -273,15 +273,23 @@ export function fillValuesOf(content: ItemContent, form: FormKind): FillValues {
   }
 }
 
-/** Fills an item into a tab: its frames fill only what belongs to their site (a login). */
+/**
+ * Fills an item into a tab from the popup: a login into the frames of its own site; a card or an
+ * identity into the page itself only (a frame of another site, an ad, gets nothing: a card in a
+ * payment frame is filled from that field's own menu).
+ */
 export async function fillItem(tabId: number, item: DecryptedItem, form: FormKind): Promise<void> {
   const login = loginOf(item);
-  await tell(tabId, {
-    type: 'fill',
-    values: fillValuesOf(item.content, form),
-    sites: login ? login.urls : null,
-    focus: true,
-  });
+  await tell(
+    tabId,
+    {
+      type: 'fill',
+      values: fillValuesOf(item.content, form),
+      sites: login ? login.urls : null,
+      focus: true,
+    },
+    login ? undefined : 0,
+  );
 }
 
 /**
@@ -290,7 +298,7 @@ export async function fillItem(tabId: number, item: DecryptedItem, form: FormKin
  */
 export async function pickFromMenu(token: string, pick: MenuPick): Promise<{ copy?: string }> {
   const menu = menus.get(token);
-  if (!menu) return {};
+  if (!menu) throw new Error('This menu ended: open it again.');
   menus.delete(token);
   await touch();
   const { tabId, frameId, url } = menu.frame;
@@ -406,6 +414,7 @@ export async function captured(frame: FrameOf, submission: Submission): Promise<
     if (found.skip) return;
     itemId = found.itemId;
   }
+  await restoreSaves();
   sweep(saves, PENDING_TTL_MS);
   for (const [token, pending] of saves) if (pending.tabId === frame.tabId) saves.delete(token);
   const token = newToken();
@@ -418,11 +427,13 @@ export async function captured(frame: FrameOf, submission: Submission): Promise<
     itemId,
     classified: data !== undefined,
   });
+  await keepSaves();
   await tell(frame.tabId, { type: 'show-notification', token }, 0);
 }
 
 /** A notification waiting for a tab's new page. */
-export function pendingNotification(tabId: number): { token: string } | null {
+export async function pendingNotification(tabId: number): Promise<{ token: string } | null> {
+  await restoreSaves();
   sweep(saves, PENDING_TTL_MS);
   for (const pending of [...saves.values(), ...passkeyRequests.values()]) {
     if (pending.tabId !== tabId) continue;
@@ -440,6 +451,7 @@ export function pendingNotification(tabId: number): { token: string } | null {
 
 /** What a notification shows, for its token. */
 export async function notificationState(token: string): Promise<NotificationState> {
+  await restoreSaves();
   const save = saves.get(token);
   const passkey = passkeyRequests.get(token);
   if (!save && !passkey) return { status: 'expired' };
@@ -559,22 +571,14 @@ async function usePasskey(
 
 /** What the person answered a notification. */
 export async function act(token: string, action: NotificationAction): Promise<void> {
+  await restoreSaves();
   const save = saves.get(token);
   const passkey = passkeyRequests.get(token);
+  if (!save && !passkey) throw new Error('This request ended: nothing was saved.');
   await touch();
-  if (action.kind === 'dismiss') {
-    saves.delete(token);
-    if (passkey) {
-      passkeyRequests.delete(token);
-      passkey.resolve({
-        kind: 'error',
-        name: 'NotAllowedError',
-        message: 'The request was dismissed.',
-      });
-    }
-    return;
-  }
-  if (action.kind === 'passkey-elsewhere') {
+  // Closing Pass' prompt for a passkey hands the request to the browser's own WebAuthn.
+  if (action.kind === 'dismiss' || action.kind === 'passkey-elsewhere') {
+    if (saves.delete(token)) await keepSaves();
     if (passkey) {
       passkeyRequests.delete(token);
       passkey.resolve({ kind: 'fallback' });
@@ -585,6 +589,7 @@ export async function act(token: string, action: NotificationAction): Promise<vo
   if (!data) throw new Error('The vault is locked.');
   if (save) {
     saves.delete(token);
+    await keepSaves();
     if (action.kind === 'never') {
       const host = hostOf(save.url);
       await changeVaultSettings(data.key, (settings) => ({
@@ -605,6 +610,19 @@ export async function act(token: string, action: NotificationAction): Promise<vo
   }
   if (action.kind === 'passkey-save' && passkey.request.kind === 'passkey-create') {
     const request = passkey.request.passkey;
+    // Unlocked from the prompt: the accounts the site already has a passkey for, checked now.
+    const excluded = passkeysFor(data, passkey.request.rpId).some((existing) =>
+      request.excludeCredentials.includes(existing.credentialId),
+    );
+    if (excluded) {
+      passkeyRequests.delete(token);
+      passkey.resolve({
+        kind: 'error',
+        name: 'InvalidStateError',
+        message: 'This account has a passkey in Pass already.',
+      });
+      return;
+    }
     const created = await createPasskey({
       rpId: passkey.request.rpId,
       rpName: request.rp.name,
@@ -721,10 +739,12 @@ export async function passkeyGet(
   const rpId = request.rpId ?? new URL(origin).hostname;
   if (!rpIdAllowed(rpId, origin)) return { kind: 'fallback' };
   const data = await vaultData().catch(() => undefined);
-  // Unlocked without a passkey for the site: nothing for Pass to offer.
+  // Unlocked without a passkey for the site: nothing for Pass to offer. Locked, a request the page
+  // makes on its own (conditional) can't tell: the browser's own takes it.
   if (data && passkeysFor(data, rpId, request.allowCredentials).length === 0) {
     return { kind: 'fallback' };
   }
+  if (!data && request.conditional) return { kind: 'fallback' };
   return waitForPerson(
     frame,
     origin,
@@ -733,16 +753,26 @@ export async function passkeyGet(
   );
 }
 
-/** A tab's page went: its conditional passkey request ends with it. */
+/** A tab's page went: its passkey requests end with it (never answered for the next page). */
 export function tabGone(tabId: number): void {
   for (const [token, pending] of passkeyRequests) {
-    if (
-      pending.tabId === tabId &&
-      pending.request.kind === 'passkey-get' &&
-      pending.request.passkey.conditional
-    ) {
+    if (pending.tabId === tabId) {
       passkeyRequests.delete(token);
       pending.resolve({ kind: 'error', name: 'AbortError', message: 'The page went.' });
     }
   }
+}
+
+/**
+ * The submissions waiting for an answer, kept in the session storage too: the background sleeps
+ * between events (Manifest V3) and forgets what it held in memory.
+ */
+async function keepSaves(): Promise<void> {
+  await session.set('saves', Object.fromEntries(saves));
+}
+
+async function restoreSaves(): Promise<void> {
+  if (saves.size > 0) return;
+  const kept = (await session.get('saves')) as Record<string, PendingSave> | undefined;
+  for (const [token, pending] of Object.entries(kept ?? {})) saves.set(token, pending);
 }

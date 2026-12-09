@@ -59,6 +59,8 @@ interface SessionArea {
   vaultKey: string;
   /** When the vault was last used (auto-lock). */
   lastActivity: number;
+  /** Logins pages sent, waiting for the person's answer. */
+  saves: Record<string, unknown>;
 }
 
 export const local = {

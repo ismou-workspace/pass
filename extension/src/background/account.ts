@@ -1,4 +1,5 @@
 import { APP_PROTOCOL_PATHS, AppSessionStateSchema } from '@ismou-workspace/contracts';
+import { forgetPin } from '@ismou-workspace/pass-contracts/client';
 import { browser } from 'wxt/browser';
 import type { Status } from '../shared/protocol';
 import { local, type StoredAccount, session } from '../shared/storage';
@@ -139,6 +140,9 @@ export async function signIn(coreInput: string): Promise<Status> {
 /** Signs out of this device: the refresh token revoked, everything of the account forgotten. */
 export async function signOut(): Promise<void> {
   const account = await local.get('account');
+  // This device's PIN goes on the server too: nothing left behind (best effort).
+  const pin = await local.get('pin');
+  if (pin) await forgetPin(pin.unlockKeyId).catch(() => {});
   if (account) {
     await revoke(
       await discoveryOf(account.coreUrl).catch(() => ({}) as Discovery),

@@ -196,6 +196,8 @@ export interface Requests {
   };
   lock: { request: Record<string, never>; response: null };
   activity: { request: Record<string, never>; response: null };
+  /** An open frame keeps the background awake (it holds what the frame answers). */
+  ping: { request: Record<string, never>; response: null };
   'refresh-vault': { request: Record<string, never>; response: null };
   'fill-item': { request: { tabId: number; itemId: string }; response: { filled: boolean } };
   'menu-open': {

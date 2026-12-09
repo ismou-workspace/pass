@@ -1,6 +1,6 @@
 import { useVaultSession } from '@ismou-workspace/pass-contracts/client';
 import { emptyItemContent } from '@ismou-workspace/pass-contracts/vault';
-import { ItemMark, UnlockForm } from '@ismou-workspace/pass-ui';
+import { ItemMark } from '@ismou-workspace/pass-ui';
 import {
   AppIcon,
   Button,
@@ -23,7 +23,7 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { ask } from '../../shared/messaging';
 import type { MenuPick, Suggestion } from '../../shared/protocol';
 import { useMessages } from '../../translations';
-import { extensionPinStore, tellParent } from '../extension-app';
+import { openUnlock, tellParent, useKeepBackgroundAwake } from '../extension-app';
 
 /** The frame's whole height, told to the page as it changes. */
 function useReportHeight() {
@@ -71,6 +71,7 @@ export function MenuPage({ token }: { token: string }) {
   const t = useMessages();
   const m = t.menu;
   const ref = useReportHeight();
+  useKeepBackgroundAwake();
   const { state } = useVaultSession();
   const menu = useQuery({
     queryKey: ['menu', token, state.status],
@@ -99,7 +100,16 @@ export function MenuPage({ token }: { token: string }) {
       </Stack>
     );
   } else if (data?.status === 'locked') {
-    body = <UnlockForm pinStore={extensionPinStore} />;
+    body = (
+      <Stack gap="sm">
+        <Text muted>{m.locked}</Text>
+        <div>
+          <Button size="sm" onClick={() => void openUnlock()}>
+            {m.unlock}
+          </Button>
+        </div>
+      </Stack>
+    );
   } else if (data?.status === 'ready') {
     const rows: ReactNode[] = [];
     if (data.generated) {

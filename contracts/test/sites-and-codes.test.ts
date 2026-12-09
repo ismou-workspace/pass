@@ -20,6 +20,13 @@ describe('matching sites', () => {
     expect(matchSite('https://a.github.io', 'https://b.github.io')).toBe(0);
   });
 
+  it('never gives an HTTPS login to a page over plain HTTP, but on this machine', () => {
+    expect(matchSite('https://example.com', 'http://example.com/login')).toBe(0);
+    expect(matchSite('example.com', 'http://login.example.com')).toBe(0);
+    expect(matchSite('http://example.com', 'https://example.com')).toBe(2);
+    expect(matchSite('localhost:3000', 'http://localhost:3000')).toBe(2);
+  });
+
   it('matches addresses and local names on their exact host and port', () => {
     expect(matchSite('http://192.168.1.1', 'http://192.168.1.1/admin')).toBe(2);
     expect(matchSite('http://192.168.1.1', 'http://192.168.1.2')).toBe(0);

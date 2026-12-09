@@ -91,6 +91,7 @@ export default defineBackground(() => {
       await lock();
       return null;
     },
+    ping: async () => null,
     activity: async () => {
       await touch();
       return null;

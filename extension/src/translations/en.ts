@@ -83,6 +83,8 @@ export const en = {
     noCode: 'No two-factor code for this site.',
     noCard: 'No card saved yet.',
     noIdentity: 'No identity saved yet.',
+    locked: 'Pass is locked.',
+    unlock: 'Unlock Pass',
   },
   notification: {
     saveTitle: 'Save this login in Pass?',
@@ -94,7 +96,7 @@ export const en = {
     notNow: 'Not now',
     never: 'Never for this site',
     vault: 'Vault',
-    unlockFirst: 'Unlock Pass to save it.',
+    unlockFirst: 'Pass is locked: unlock it to answer.',
     passkeyCreateTitle: (host: string) => `Save a passkey for ${host}?`,
     passkeyCreateDescription: 'Pass keeps it with your logins, on every device where you use Pass.',
     passkeyInto: 'Keep it in',

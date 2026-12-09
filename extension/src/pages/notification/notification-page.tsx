@@ -1,5 +1,4 @@
 import { useVaultSession } from '@ismou-workspace/pass-contracts/client';
-import { UnlockForm } from '@ismou-workspace/pass-ui';
 import {
   AppIcon,
   Button,
@@ -30,7 +29,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ask } from '../../shared/messaging';
 import type { NotificationAction } from '../../shared/protocol';
 import { useMessages } from '../../translations';
-import { extensionPinStore, tellParent } from '../extension-app';
+import { openUnlock, tellParent, useKeepBackgroundAwake } from '../extension-app';
 
 const colorOf = (color: string): PaletteColor =>
   (PALETTE_COLORS as readonly string[]).includes(color) ? (color as PaletteColor) : 'cyan';
@@ -40,6 +39,7 @@ export function NotificationPage({ token }: { token: string }) {
   const t = useMessages();
   const n = t.notification;
   const ref = useRef<HTMLDivElement>(null);
+  useKeepBackgroundAwake();
   const { state } = useVaultSession();
   const notification = useQuery({
     queryKey: ['notification', token, state.status],
@@ -79,9 +79,22 @@ export function NotificationPage({ token }: { token: string }) {
           ? n.passkeyCreateTitle('')
           : n.saveTitle;
     body = (
-      <Stack gap="sm">
+      <Stack gap="md">
         <Text muted>{n.unlockFirst}</Text>
-        <UnlockForm pinStore={extensionPinStore} />
+        <Inline gap="sm" justify="end" wrap>
+          {(data.kind === 'passkey-get' || data.kind === 'passkey-create') && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => act.mutate({ kind: 'passkey-elsewhere' })}
+            >
+              {n.elsewhere}
+            </Button>
+          )}
+          <Button size="sm" onClick={() => void openUnlock()}>
+            {t.menu.unlock}
+          </Button>
+        </Inline>
       </Stack>
     );
   } else if (data?.status === 'ready') {

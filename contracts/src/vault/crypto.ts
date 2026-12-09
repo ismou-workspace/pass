@@ -82,13 +82,20 @@ export class WeakKdfError extends Error {
   }
 }
 
+/** The most a device accepts to spend on a key derivation. */
+const KDF_MAXIMUM = { memoryKiB: 1024 * 1024, iterations: 20, parallelism: 16 };
+
 /** Refuses parameters cheaper than the defaults (a server could otherwise weaken them). */
 export function checkKdf(kdf: Kdf): void {
   if (
     kdf.algorithm !== 'argon2id' ||
     kdf.memoryKiB < KDF_DEFAULT.memoryKiB ||
     kdf.iterations < KDF_DEFAULT.iterations ||
-    kdf.parallelism < 1
+    kdf.parallelism < 1 ||
+    // Nor anything costly enough to hang a device.
+    kdf.memoryKiB > KDF_MAXIMUM.memoryKiB ||
+    kdf.iterations > KDF_MAXIMUM.iterations ||
+    kdf.parallelism > KDF_MAXIMUM.parallelism
   ) {
     throw new WeakKdfError();
   }

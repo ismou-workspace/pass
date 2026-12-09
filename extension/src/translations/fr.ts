@@ -88,6 +88,8 @@ export const fr: Translation<ExtensionMessages> = {
     noCode: 'Aucun code à deux facteurs pour ce site.',
     noCard: 'Aucune carte enregistrée.',
     noIdentity: 'Aucune identité enregistrée.',
+    locked: 'Pass est verrouillé.',
+    unlock: 'Déverrouiller Pass',
   },
   notification: {
     saveTitle: 'Enregistrer cet identifiant dans Pass ?',
@@ -99,7 +101,7 @@ export const fr: Translation<ExtensionMessages> = {
     notNow: 'Pas maintenant',
     never: 'Jamais pour ce site',
     vault: 'Coffre',
-    unlockFirst: "Déverrouillez Pass pour l'enregistrer.",
+    unlockFirst: 'Pass est verrouillé : déverrouillez-le pour répondre.',
     passkeyCreateTitle: (host: string) => `Enregistrer une clé d'accès pour ${host} ?`,
     passkeyCreateDescription:
       'Pass la garde avec vos identifiants, sur chaque appareil où vous utilisez Pass.',

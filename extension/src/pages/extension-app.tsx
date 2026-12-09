@@ -9,7 +9,7 @@ import { isLocale } from '@ismou-workspace/translations';
 import { LocaleProvider } from '@ismou-workspace/translations/react';
 import { TooltipProvider } from '@ismou-workspace/ui';
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
 import { ask } from '../shared/messaging';
@@ -86,6 +86,37 @@ export function ExtensionApp({ children }: { children: ReactNode }) {
       </Localized>
     </QueryClientProvider>
   );
+}
+
+/** How often an open frame reminds the background it waits on it. */
+const PING_MS = 20_000;
+
+/**
+ * The background sleeps after half a minute without events (Manifest V3), forgetting the menu or
+ * the notification an open frame answers: the frame keeps it awake while it is shown.
+ */
+export function useKeepBackgroundAwake(): void {
+  useEffect(() => {
+    const timer = setInterval(() => void ask('ping', {}).catch(() => {}), PING_MS);
+    return () => clearInterval(timer);
+  }, []);
+}
+
+/**
+ * Unlocking never happens in a frame of a page: the page around could lay its own field over it
+ * and read what is typed. The popup (or a window of the extension) unlocks; the frame follows.
+ */
+export async function openUnlock(): Promise<void> {
+  try {
+    await browser.action.openPopup();
+  } catch {
+    await browser.windows.create({
+      url: browser.runtime.getURL('/popup.html'),
+      type: 'popup',
+      width: 400,
+      height: 620,
+    });
+  }
 }
 
 /** A frame in a page tells its content script how tall it is, and when it closes. */

@@ -11,6 +11,8 @@ export interface Site {
   domain: string | null;
   /** The domain without its public suffix (`example`): a name for a new login. */
   name: string;
+  /** Over HTTPS (or on this machine, where HTTP is no risk). */
+  secure: boolean;
 }
 
 /**
@@ -34,6 +36,11 @@ export function siteOf(address: string): Site | undefined {
   const domain = parsed.isIp ? null : parsed.domain;
   return {
     origin: url.origin,
+    secure:
+      url.protocol === 'https:' ||
+      parsed.isIp === true ||
+      url.hostname === 'localhost' ||
+      url.hostname.endsWith('.localhost'),
     hostname: url.hostname,
     domain,
     name: parsed.domainWithoutSuffix || url.hostname,
@@ -46,13 +53,15 @@ function portOf(origin: string): string {
 
 /**
  * How well a saved address matches a page: 2 the same host (and port), 1 the same registrable
- * domain (`login.example.com` for `example.com`), 0 not at all. IP addresses and local names
- * match their exact host only.
+ * domain (`login.example.com` for `example.com`), 0 not at all (an HTTPS login on an HTTP page
+ * included). IP addresses and local names match their exact host only.
  */
 export function matchSite(saved: string, page: string | Site): 0 | 1 | 2 {
   const a = siteOf(saved);
   const b = typeof page === 'string' ? siteOf(page) : page;
   if (!a || !b) return 0;
+  // A login of an HTTPS site never goes to a page over plain HTTP: anyone on the way reads it.
+  if (a.secure && !b.secure) return 0;
   if (a.hostname === b.hostname) return portOf(a.origin) === portOf(b.origin) ? 2 : 0;
   return a.domain && a.domain === b.domain ? 1 : 0;
 }
