@@ -367,9 +367,12 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
   }
 
   return (
-    <div className="flex h-full flex-col gap-3 p-3">
-      <Inline gap="xs">
+    // Edge to edge: the browser draws the window's corners, and they round what runs to them.
+    <div className="flex h-full flex-col">
+      <Panel flush className="flex h-12 shrink-0 items-center gap-1 border-b pr-2">
         <SearchBox
+          bare
+          className="h-full flex-1"
           value={search}
           onValueChange={setSearch}
           placeholder={t.popup.searchPlaceholder}
@@ -411,10 +414,10 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </Inline>
-      <ErrorAlert title={t.popup.loadFailed} error={items.error ?? vaults.error} />
-      <div className="flex min-h-0 flex-1 gap-3">
-        <div className="w-72 shrink-0 overflow-y-auto px-3">
+      </Panel>
+      <div className="flex min-h-0 flex-1">
+        <Stack gap="md" className="w-72 shrink-0 overflow-y-auto p-3">
+          <ErrorAlert title={t.popup.loadFailed} error={items.error ?? vaults.error} />
           {items.isPending ? (
             <RowListSkeleton label={t.app.name} media="square" />
           ) : search ? (
@@ -452,8 +455,8 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
               </Stack>
             </Stack>
           )}
-        </div>
-        <Panel scroll className="flex-1">
+        </Stack>
+        <Panel flush scroll className="flex-1">
           <div className="p-4">{panel()}</div>
         </Panel>
       </div>
