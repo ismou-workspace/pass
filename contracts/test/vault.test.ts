@@ -187,6 +187,7 @@ describe('unlocking with a PIN', () => {
 
   it('refuses what is not a PIN', async () => {
     await expect(setUpPin('12', randomBytes(32), fakeServer())).rejects.toThrow();
+    await expect(setUpPin('1234567', randomBytes(32), fakeServer())).rejects.toThrow();
     await expect(setUpPin('abcdef', randomBytes(32), fakeServer())).rejects.toThrow();
   });
 });

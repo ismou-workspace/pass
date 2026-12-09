@@ -98,8 +98,7 @@ export {
   siteTitle,
 } from './matching.ts';
 export {
-  PIN_MAX_LENGTH,
-  PIN_MIN_LENGTH,
+  PIN_LENGTH,
   PinSchema,
   type PinServer,
   type PinUnlock,

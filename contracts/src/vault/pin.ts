@@ -24,13 +24,13 @@ import {
  * tries.
  */
 
-export const PIN_MIN_LENGTH = 4;
-export const PIN_MAX_LENGTH = 12;
+/** A PIN's digits: always six, typed in a box each, unlocking once whole. */
+export const PIN_LENGTH = 6;
 
 /** Digits only, as on a phone. */
 export const PinSchema = z
   .string()
-  .regex(new RegExp(`^\\d{${PIN_MIN_LENGTH},${PIN_MAX_LENGTH}}$`), 'Expected 4 to 12 digits');
+  .regex(new RegExp(`^\\d{${PIN_LENGTH}}$`), `Expected ${PIN_LENGTH} digits`);
 
 /** What a device keeps to unlock with its PIN. */
 export const PinUnlockSchema = z.object({

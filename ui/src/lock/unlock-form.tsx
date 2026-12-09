@@ -6,7 +6,7 @@ import {
   useUnlockWithPin,
 } from '@ismou-workspace/pass-contracts/client';
 import { WrongPasswordError } from '@ismou-workspace/pass-contracts/vault';
-import { Button, ErrorAlert, FormField, Input, Stack } from '@ismou-workspace/ui';
+import { Button, CodeInput, ErrorAlert, FormField, Input, Stack } from '@ismou-workspace/ui';
 import { type FormEvent, useId, useState } from 'react';
 import { usePassUiMessages } from '../translations';
 
@@ -17,7 +17,10 @@ export interface UnlockFormProps {
   onForgot?: () => void;
 }
 
-/** Unlocks the vault: with this device's PIN when it has one, else with the master password. */
+/**
+ * Unlocks the vault: with this device's PIN when it has one (six boxes, unlocking on the last
+ * digit, no button), else with the master password.
+ */
 export function UnlockForm({ pinStore, onForgot }: UnlockFormProps) {
   const t = usePassUiMessages();
   const id = useId();
@@ -26,6 +29,8 @@ export function UnlockForm({ pinStore, onForgot }: UnlockFormProps) {
   const unlockWithPin = useUnlockWithPin(pinStore);
   const [secret, setSecret] = useState('');
   const [usePassword, setUsePassword] = useState(false);
+  // A wrong PIN clears the boxes and focuses the first one again (a new one).
+  const [attempt, setAttempt] = useState(0);
   const pinMode = Boolean(devicePin.data) && !usePassword;
 
   const failure = pinMode ? unlockWithPin.error : unlock.error;
@@ -41,10 +46,17 @@ export function UnlockForm({ pinStore, onForgot }: UnlockFormProps) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!secret) return;
-    const options = { onError: () => setSecret('') };
-    if (pinMode) unlockWithPin.mutate(secret, options);
-    else unlock.mutate(secret, options);
+    if (!secret || pinMode) return;
+    unlock.mutate(secret, { onError: () => setSecret('') });
+  }
+
+  function unlockWith(pin: string) {
+    unlockWithPin.mutate(pin, {
+      onError: () => {
+        setSecret('');
+        setAttempt((count) => count + 1);
+      },
+    });
   }
 
   if (devicePin.isPending) return null;
@@ -56,21 +68,34 @@ export function UnlockForm({ pinStore, onForgot }: UnlockFormProps) {
           htmlFor={`${id}-secret`}
           error={fieldError}
         >
-          <Input
-            id={`${id}-secret`}
-            type="password"
-            inputMode={pinMode ? 'numeric' : undefined}
-            autoComplete={pinMode ? 'off' : 'current-password'}
-            value={secret}
-            onChange={(event) => setSecret(event.target.value)}
-            size="lg"
-            autoFocus
-          />
+          {pinMode ? (
+            <CodeInput
+              key={attempt}
+              masked
+              value={secret}
+              onChange={setSecret}
+              onComplete={unlockWith}
+              disabled={unlockWithPin.isPending}
+              autoFocus
+            />
+          ) : (
+            <Input
+              id={`${id}-secret`}
+              type="password"
+              autoComplete="current-password"
+              value={secret}
+              onChange={(event) => setSecret(event.target.value)}
+              size="lg"
+              autoFocus
+            />
+          )}
         </FormField>
         <ErrorAlert title={t.lock.failed} error={otherError} />
-        <Button type="submit" size="lg" loading={unlock.isPending || unlockWithPin.isPending}>
-          {t.lock.unlock}
-        </Button>
+        {!pinMode && (
+          <Button type="submit" size="lg" loading={unlock.isPending}>
+            {t.lock.unlock}
+          </Button>
+        )}
         {devicePin.data && (
           <Button
             type="button"

@@ -4,6 +4,7 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { z } from 'zod';
 import { passSession, renewPassSession, signIn, signOut, status } from '../background/account';
+import { type IconMark, showIconMark } from '../background/action-icon';
 import {
   act,
   captured,
@@ -26,9 +27,6 @@ import { answerRequests } from '../shared/messaging';
 import { preferences } from '../shared/storage';
 import { extensionTransport } from '../shared/transport';
 
-/** The brand's cyan, behind the count of the site's logins. */
-const BADGE_COLOR = '#0f919c';
-
 type Sender = Parameters<Parameters<typeof browser.runtime.onMessage.addListener>[0]>[1];
 
 /** A request of the extension's own pages (the popup, the in-page frames). */
@@ -47,13 +45,22 @@ function frameOf(sender: Sender): FrameOf {
   return { tabId, frameId: sender.frameId ?? 0, url: sender.url };
 }
 
+/** The icon's mark: locked (signed in), else how many logins the page's site has. */
+async function iconMark(url: string | undefined): Promise<IconMark> {
+  const data = await vaultData().catch(() => undefined);
+  if (!data) return (await status()).signedIn ? { kind: 'locked' } : { kind: 'none' };
+  const count = url ? loginsForSite(data.items, url).length : 0;
+  return count > 0 ? { kind: 'count', count } : { kind: 'none' };
+}
+
 async function updateBadge(tabId: number, url: string | undefined): Promise<void> {
-  const data = url ? await vaultData().catch(() => undefined) : undefined;
-  const count = data && url ? loginsForSite(data.items, url).length : 0;
-  await browser.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR }).catch(() => {});
-  await browser.action
-    .setBadgeText({ tabId, text: count > 0 ? String(count) : '' })
-    .catch(() => {});
+  await showIconMark(await iconMark(url), tabId).catch(() => {});
+}
+
+/** Every tab: the mark of none in particular (locked or not), then the active tab's own. */
+async function updateBadges(): Promise<void> {
+  await showIconMark(await iconMark(undefined)).catch(() => {});
+  await updateActiveBadge();
 }
 
 async function updateActiveBadge(): Promise<void> {
@@ -148,18 +155,21 @@ export default defineBackground(() => {
     'passkey-get': async ({ passkey }, sender) => passkeyGet(frameOf(sender), passkey),
   });
 
-  // Unlocked in a page (the popup, a frame): the vault is read, the badges counted.
+  // Unlocked in a page (the popup, a frame): the vault is read, the logins counted. Locked,
+  // signed in or out: every tab's icon says so.
   browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && 'account' in changes) void updateBadges();
     if (area !== 'session' || !('vaultKey' in changes)) return;
     if (changes.vaultKey?.newValue) {
       void touch();
       void refreshVault()
-        .then(updateActiveBadge)
+        .then(updateBadges)
         .catch(() => {});
     } else {
-      void updateActiveBadge();
+      void updateBadges();
     }
   });
+  void updateBadges();
 
   browser.alarms.create('auto-lock', { periodInMinutes: 1 });
   browser.alarms.create('refresh', { periodInMinutes: 5 });

@@ -9,6 +9,7 @@ import {
 import { PinSchema, WrongPasswordError } from '@ismou-workspace/pass-contracts/vault';
 import {
   Button,
+  CodeInput,
   Dialog,
   DialogClose,
   DialogContent,
@@ -94,25 +95,10 @@ function PinForm({ store, onDone }: { store: PinStore; onDone: () => void }) {
           <DialogDescription>{s.pinDescription}</DialogDescription>
         </DialogHeader>
         <FormField label={s.pinField} htmlFor={`${id}-pin`} error={errors.pin}>
-          <Input
-            id={`${id}-pin`}
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            value={pin}
-            onChange={(event) => setPin(event.target.value)}
-            autoFocus
-          />
+          <CodeInput masked value={pin} onChange={setPin} autoFocus />
         </FormField>
         <FormField label={s.pinConfirm} htmlFor={`${id}-confirm`} error={errors.confirm}>
-          <Input
-            id={`${id}-confirm`}
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-          />
+          <CodeInput masked value={confirm} onChange={setConfirm} />
         </FormField>
         <CurrentPassword
           label={s.passwordField}

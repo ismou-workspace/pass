@@ -3,6 +3,7 @@ import { PinSchema, WrongPasswordError } from '@ismou-workspace/pass-contracts/v
 import {
   Button,
   Caption,
+  CodeInput,
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
@@ -49,24 +50,10 @@ function PinForm({ onDone }: { onDone: () => void }) {
     <Stack asChild gap="sm">
       <form noValidate onSubmit={handleSubmit}>
         <FormField label={s.pinField} htmlFor="pin" error={error}>
-          <Input
-            id="pin"
-            type="password"
-            inputMode="numeric"
-            value={pin}
-            onChange={(event) => setPin(event.target.value)}
-            size="sm"
-          />
+          <CodeInput masked value={pin} onChange={setPin} />
         </FormField>
         <FormField label={s.pinConfirm} htmlFor="pin-confirm">
-          <Input
-            id="pin-confirm"
-            type="password"
-            inputMode="numeric"
-            value={confirm}
-            onChange={(event) => setConfirm(event.target.value)}
-            size="sm"
-          />
+          <CodeInput masked value={confirm} onChange={setConfirm} />
         </FormField>
         <FormField
           label={s.password}
