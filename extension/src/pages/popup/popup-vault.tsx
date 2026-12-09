@@ -367,7 +367,7 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
   }
 
   return (
-    <div className="flex h-full flex-col gap-2 p-2">
+    <div className="flex h-full flex-col gap-3 p-3">
       <Inline gap="xs">
         <SearchBox
           value={search}
@@ -413,15 +413,13 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
         </DropdownMenu>
       </Inline>
       <ErrorAlert title={t.popup.loadFailed} error={items.error ?? vaults.error} />
-      <div className="flex min-h-0 flex-1 gap-2">
-        <div className="w-72 shrink-0 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 gap-3">
+        <div className="w-72 shrink-0 overflow-y-auto px-3">
           {items.isPending ? (
             <RowListSkeleton label={t.app.name} media="square" />
           ) : search ? (
             searched.length === 0 ? (
-              <Text muted className="p-2">
-                {t.popup.noResults}
-              </Text>
+              <Text muted>{t.popup.noResults}</Text>
             ) : (
               <RowList>{searched.slice(0, 100).map((item) => row(item, fillable(item)))}</RowList>
             )
@@ -429,20 +427,20 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
             <Stack gap="md">
               {site && (
                 <Stack gap="xs">
-                  <SectionLabel className="px-2">
+                  <SectionLabel>
                     {t.popup.thisSite} · {site.hostname}
                   </SectionLabel>
                   {forSite.length === 0 ? (
-                    <Caption className="px-2">{t.popup.noneForSite}</Caption>
+                    <Caption>{t.popup.noneForSite}</Caption>
                   ) : (
                     <RowList>{forSite.map((item) => row(item, true))}</RowList>
                   )}
                 </Stack>
               )}
               <Stack gap="xs">
-                <SectionLabel className="px-2">{t.popup.all}</SectionLabel>
+                <SectionLabel>{t.popup.all}</SectionLabel>
                 {all.length === 0 ? (
-                  <Caption className="px-2">{t.popup.empty}</Caption>
+                  <Caption>{t.popup.empty}</Caption>
                 ) : (
                   <RowList>
                     {all
