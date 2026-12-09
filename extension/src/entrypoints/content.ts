@@ -39,10 +39,14 @@ export default defineContentScript({
       forms = scanForms(document);
       overlay.update(forms);
     };
+    // At most one scan per delay: pages that never stop changing still get theirs.
     let timer: ReturnType<typeof setTimeout> | undefined;
     const scheduleScan = () => {
-      clearTimeout(timer);
-      timer = setTimeout(scan, RESCAN_DELAY_MS);
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        scan();
+      }, RESCAN_DELAY_MS);
     };
 
     const start = () => {
@@ -68,7 +72,7 @@ export default defineContentScript({
           if (input.value) return;
           void ask('auto-open', { form: field.form.kind })
             .then((open) => {
-              if (open && document.activeElement === input) void overlay.openMenu(input);
+              if (open && document.activeElement === input) void overlay.openMenu(input, false);
             })
             .catch(() => {});
         },

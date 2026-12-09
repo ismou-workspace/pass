@@ -130,16 +130,26 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
     callbacks.closeMenu();
   }
 
-  async function openMenu(field: FillableElement) {
+  /** The field whose menu is being opened (its address asked of the background). */
+  let opening: FillableElement | undefined;
+
+  /**
+   * Opens a field's menu; `toggle` (its icon clicked) closes it when it is open. Focusing a field
+   * and clicking its icon both ask: the second waits for nothing, one menu opens.
+   */
+  async function openMenu(field: FillableElement, toggle = true) {
     const icon = icons.get(field);
-    if (!icon) return;
+    if (!icon || opening === field) return;
     if (menu?.field === field) {
-      closeMenu();
+      if (toggle) closeMenu();
       return;
     }
     closeMenu();
-    const src = await callbacks.openMenu(icon.kind, icon.form.kind);
-    if (!src) return;
+    opening = field;
+    const src = await callbacks.openMenu(icon.kind, icon.form.kind).finally(() => {
+      opening = undefined;
+    });
+    if (!src || menu) return;
     attach();
     const frame = document.createElement('iframe');
     frame.src = src;

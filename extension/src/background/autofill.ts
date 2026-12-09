@@ -126,6 +126,8 @@ interface PendingSave {
   submission: Submission;
   /** A login of the site this submission changes, when it does. */
   itemId?: string;
+  /** Compared with the vault (it was locked when the page sent it, otherwise). */
+  classified: boolean;
 }
 
 const passkeyRequests = new Map<string, PendingPasskey>();
@@ -362,33 +364,47 @@ function sameIdentifier(login: LoginContent, submission: Submission): boolean {
 }
 
 /**
+ * What a submission is to the vault: `skip` when Pass knows it already (or the site was set
+ * aside), else a new login, or the login of the site whose password it changes.
+ */
+export function classify(
+  data: VaultData,
+  url: string,
+  submission: Submission,
+): { skip: true } | { skip: false; itemId?: string } {
+  if (data.settings.content.neverSave.includes(hostOf(url))) return { skip: true };
+  const logins = loginsForSite(data.items, url);
+  const previous = submission.previousPassword;
+  const changed = previous
+    ? logins.find((item) => loginOf(item)?.password === previous)
+    : logins.find((item) => {
+        const login = loginOf(item);
+        return login !== undefined && sameIdentifier(login, submission);
+      });
+  if (changed) {
+    return loginOf(changed)?.password === submission.password
+      ? { skip: true }
+      : { skip: false, itemId: changed.id };
+  }
+  if (logins.some((item) => loginOf(item)?.password === submission.password)) {
+    return { skip: true };
+  }
+  return { skip: false };
+}
+
+/**
  * A page sent a login: Pass offers to save it (new), or to change a saved one's password; nothing
- * when it knows it already, or the site was set aside.
+ * when it knows it already, or the site was set aside. Locked, it asks once unlocked.
  */
 export async function captured(frame: FrameOf, submission: Submission): Promise<void> {
   if (!submission.password) return;
-  const account = await local.get('account');
-  if (!account) return;
-  const host = hostOf(frame.url);
-  if (!host) return;
+  if (!(await local.get('account')) || !hostOf(frame.url)) return;
   const data = await vaultData().catch(() => undefined);
   let itemId: string | undefined;
   if (data) {
-    if (data.settings.content.neverSave.includes(host)) return;
-    const logins = loginsForSite(data.items, frame.url);
-    const previous = submission.previousPassword;
-    const changed = previous
-      ? logins.find((item) => loginOf(item)?.password === previous)
-      : logins.find((item) => {
-          const login = loginOf(item);
-          return login !== undefined && sameIdentifier(login, submission);
-        });
-    if (changed) {
-      if (loginOf(changed)?.password === submission.password) return;
-      itemId = changed.id;
-    } else if (logins.some((item) => loginOf(item)?.password === submission.password)) {
-      return;
-    }
+    const found = classify(data, frame.url, submission);
+    if (found.skip) return;
+    itemId = found.itemId;
   }
   sweep(saves, PENDING_TTL_MS);
   for (const [token, pending] of saves) if (pending.tabId === frame.tabId) saves.delete(token);
@@ -400,6 +416,7 @@ export async function captured(frame: FrameOf, submission: Submission): Promise<
     url: frame.url,
     submission,
     itemId,
+    classified: data !== undefined,
   });
   await tell(frame.tabId, { type: 'show-notification', token }, 0);
 }
@@ -426,12 +443,23 @@ export async function notificationState(token: string): Promise<NotificationStat
   const save = saves.get(token);
   const passkey = passkeyRequests.get(token);
   if (!save && !passkey) return { status: 'expired' };
+  const unlocked = await vaultData().catch(() => undefined);
+  // Sent while locked: compared with the vault now that it is open.
+  if (save && unlocked && !save.classified) {
+    const found = classify(unlocked, save.url, save.submission);
+    if (found.skip) {
+      saves.delete(token);
+      return { status: 'expired' };
+    }
+    save.itemId = found.itemId;
+    save.classified = true;
+  }
   const kind: NotificationKind = save
     ? save.itemId
       ? 'update'
       : 'save'
     : (passkey?.request.kind ?? 'save');
-  const data = await vaultData().catch(() => undefined);
+  const data = unlocked;
   if (!data) return { status: 'locked', kind };
 
   if (save) {
