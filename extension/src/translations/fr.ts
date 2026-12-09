@@ -92,6 +92,11 @@ export const fr: Translation<ExtensionMessages> = {
     noIdentity: 'Aucune identité enregistrée.',
     locked: 'Ismou Pass est verrouillé.',
     unlock: 'Déverrouiller Ismou Pass',
+    pinPrompt: 'Ismou Pass est verrouillé : votre code PIN le déverrouille.',
+    pin: 'Code PIN',
+    wrongPin: 'Code PIN erroné.',
+    pinForgotten: 'Trop de codes PIN erronés : déverrouillez avec votre mot de passe principal.',
+    usePassword: 'Utiliser le mot de passe principal',
   },
   notification: {
     saveTitle: 'Enregistrer cet identifiant dans Ismou Pass ?',

@@ -89,6 +89,11 @@ export const en = {
     noIdentity: 'No identity saved yet.',
     locked: 'Ismou Pass is locked.',
     unlock: 'Unlock Ismou Pass',
+    pinPrompt: 'Ismou Pass is locked: your PIN unlocks it.',
+    pin: 'PIN',
+    wrongPin: 'Wrong PIN.',
+    pinForgotten: 'Too many wrong PINs: unlock with your master password.',
+    usePassword: 'Use the master password',
   },
   notification: {
     saveTitle: 'Save this login in Ismou Pass?',

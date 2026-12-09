@@ -1,4 +1,10 @@
-import { useSiteIcon, useVaultSession } from '@ismou-workspace/pass-contracts/client';
+import {
+  PinRefusedError,
+  useDevicePin,
+  useSiteIcon,
+  useUnlockWithPin,
+  useVaultSession,
+} from '@ismou-workspace/pass-contracts/client';
 import { emptyItemContent } from '@ismou-workspace/pass-contracts/vault';
 import { ItemMark } from '@ismou-workspace/pass-ui';
 import {
@@ -6,6 +12,7 @@ import {
   Button,
   Caption,
   Code,
+  CodeInput,
   IconMark,
   Identity,
   Inline,
@@ -19,11 +26,16 @@ import {
 } from '@ismou-workspace/ui';
 import { EnvelopeSimpleIcon, FingerprintIcon, MagicWandIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useRef } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ask } from '../../shared/messaging';
 import type { MenuPick, Suggestion } from '../../shared/protocol';
 import { useMessages } from '../../translations';
-import { openUnlock, tellParent, useKeepBackgroundAwake } from '../extension-app';
+import {
+  extensionPinStore,
+  openUnlock,
+  tellParent,
+  useKeepBackgroundAwake,
+} from '../extension-app';
 
 /** The frame's whole height, told to the page as it changes. */
 function useReportHeight() {
@@ -67,6 +79,64 @@ function Row({
   );
 }
 
+/**
+ * Locked: with this browser's PIN, six small boxes unlocking on the last digit, right under the
+ * field; the suggestions follow once unlocked. Without a PIN (or after too many wrong ones), the
+ * popup, for the master password.
+ */
+function MenuUnlock() {
+  const m = useMessages().menu;
+  const devicePin = useDevicePin(extensionPinStore);
+  const unlockWithPin = useUnlockWithPin(extensionPinStore);
+  const [pin, setPin] = useState('');
+  // A wrong PIN empties the boxes (new ones).
+  const [attempt, setAttempt] = useState(0);
+
+  if (devicePin.isPending) return null;
+  const refused = unlockWithPin.error instanceof PinRefusedError ? unlockWithPin.error : null;
+  if (!devicePin.data) {
+    return (
+      <Stack gap="sm">
+        <Text muted>{refused?.reason === 'forgotten' ? m.pinForgotten : m.locked}</Text>
+        <div>
+          <Button size="sm" onClick={() => void openUnlock()}>
+            {m.unlock}
+          </Button>
+        </div>
+      </Stack>
+    );
+  }
+  return (
+    <Stack gap="sm">
+      <Text muted>{m.pinPrompt}</Text>
+      <CodeInput
+        key={attempt}
+        size="sm"
+        masked
+        aria-label={m.pin}
+        aria-invalid={refused ? true : undefined}
+        value={pin}
+        onChange={setPin}
+        onComplete={(code) =>
+          unlockWithPin.mutate(code, {
+            onError: () => {
+              setPin('');
+              setAttempt((count) => count + 1);
+            },
+          })
+        }
+        disabled={unlockWithPin.isPending}
+      />
+      {refused?.reason === 'wrong' && <Caption>{m.wrongPin}</Caption>}
+      <div>
+        <Button variant="link" size="sm" onClick={() => void openUnlock()}>
+          {m.usePassword}
+        </Button>
+      </div>
+    </Stack>
+  );
+}
+
 /** The suggestions under a page's field: what Pass can fill there, picked with one click. */
 export function MenuPage({ token }: { token: string }) {
   const t = useMessages();
@@ -101,16 +171,7 @@ export function MenuPage({ token }: { token: string }) {
       </Stack>
     );
   } else if (data?.status === 'locked') {
-    body = (
-      <Stack gap="sm">
-        <Text muted>{m.locked}</Text>
-        <div>
-          <Button size="sm" onClick={() => void openUnlock()}>
-            {m.unlock}
-          </Button>
-        </div>
-      </Stack>
-    );
+    body = <MenuUnlock />;
   } else if (data?.status === 'ready') {
     const rows: ReactNode[] = [];
     if (data.generated) {
