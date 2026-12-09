@@ -1,6 +1,6 @@
 {
   "name": "@ismou-workspace/pass-extension",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "description": "Pass for Chrome and Firefox: fills in logins, codes and passkeys, and saves the new ones.",
   "type": "module",

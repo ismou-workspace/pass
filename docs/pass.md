@@ -35,7 +35,7 @@ The server sees: which account, item ids, their vault's id, their revision, date
 - **Search is on the device** (the palette, the lists): no `GET /api/search`.
 - **No assistant dock**: what a page tells the assistant reaches a model; nothing in Pass is for it.
 - **No activity**: the activity namespaces belong to entity types.
-- **Sites' icons, fetched by the server** (`GET /api/site-icons/:host`, `fetchFromPublicWeb`): the page's best `<link rel="icon">` (never SVG), else `/favicon.ico`, else its registrable domain's, kept a week in memory. Sites never see who asks; Pass' server learns the names of the logins' sites, which it otherwise never reads, so the setting "Show sites' icons" turns them off (they're on by default).
+- **Sites' icons, fetched by the server** (`GET /api/site-icons/:host`, `fetchFromPublicWeb`): the page's best `<link rel="icon">` (never SVG), else `/favicon.ico`, else its registrable domain's, eight sites at a time, kept in memory a week (a site without one, six hours; a site not reached, two minutes, logged: a restart or a network hiccup never leaves letters for hours). Sites never see who asks; Pass' server learns the names of the logins' sites, which it otherwise never reads, so the setting "Show sites' icons" turns them off (they're on by default).
 
 ## The browser extension
 

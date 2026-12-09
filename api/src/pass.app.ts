@@ -67,7 +67,7 @@ export function createPassApp({
     now,
   });
   const maintenance = createMaintenance({ vaultService, logger });
-  const siteIconService = createSiteIconService({ fetchPublic });
+  const siteIconService = createSiteIconService({ fetchPublic, logger });
 
   const app = createApiApp({
     publicUrl: config.publicUrl,

@@ -2,7 +2,7 @@ import { fillPath } from '@ismou-workspace/contracts';
 import { PASS_API_PATHS } from '@ismou-workspace/pass-contracts';
 import { PublicWebError, type PublicWebRequest } from '@ismou-workspace/server-kit';
 import { describe, expect, it } from 'vitest';
-import { iconLinksOf } from '../src/modules/site-icons/site-icon.service';
+import { createSiteIconService, iconLinksOf } from '../src/modules/site-icons/site-icon.service';
 import { ADA, createPassTest } from './support/pass-test-app';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -14,8 +14,9 @@ function fakeWeb(pages: Record<string, { type: string; body: string | Buffer }>)
   const fetchPublic = async (address: string, request: PublicWebRequest) => {
     asked.push(address);
     const page = pages[address];
-    if (!page) throw new PublicWebError('The server answered 404.');
-    if (!request.contentTypes.has(page.type)) throw new PublicWebError('Not what was asked.');
+    if (!page) throw new PublicWebError('The server answered 404.', { answered: true });
+    if (!request.contentTypes.has(page.type))
+      throw new PublicWebError('Not what was asked.', { answered: true });
     return { url: new URL(address), contentType: page.type, body: Buffer.from(page.body) };
   };
   return { fetchPublic, asked };
@@ -87,5 +88,61 @@ describe("a page's icon links", () => {
       'https://cdn.example.com/32.png',
       'https://example.com/home/favicon.ico',
     ]);
+  });
+});
+
+describe('the search for icons', () => {
+  it('forgets a site it could not reach within minutes, one without an icon only in hours', async () => {
+    let clock = 0;
+    let reachable = false;
+    let asked = 0;
+    const service = createSiteIconService({
+      now: () => clock,
+      fetchPublic: async (address) => {
+        asked += 1;
+        if (!reachable) throw new PublicWebError('getaddrinfo EAI_AGAIN');
+        if (address === 'https://example.com/favicon.ico')
+          return { url: new URL(address), contentType: 'image/x-icon', body: ICO };
+        throw new PublicWebError('The server answered 404.', { answered: true });
+      },
+    });
+
+    expect(await service.icon('example.com')).toBeNull();
+    reachable = true;
+    expect(await service.icon('example.com')).toBeNull();
+    clock += 3 * 60 * 1000;
+    expect(await service.icon('example.com')).not.toBeNull();
+
+    asked = 0;
+    expect(await service.icon('nothing.example.net')).toBeNull();
+    clock += 3 * 60 * 1000;
+    expect(await service.icon('nothing.example.net')).toBeNull();
+    expect(asked).toBeGreaterThan(0);
+    const after = asked;
+    clock += 60 * 60 * 1000;
+    expect(await service.icon('nothing.example.net')).toBeNull();
+    expect(asked).toBe(after);
+  });
+
+  it('searches a few sites at once, the others waiting their turn', async () => {
+    let running = 0;
+    let most = 0;
+    const service = createSiteIconService({
+      fetchPublic: async (address) => {
+        running += 1;
+        most = Math.max(most, running);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        running -= 1;
+        if (address.endsWith('/favicon.ico'))
+          return { url: new URL(address), contentType: 'image/x-icon', body: ICO };
+        throw new PublicWebError('The server answered 404.', { answered: true });
+      },
+    });
+
+    const hosts = Array.from({ length: 30 }, (_, index) => `site${index}.example.com`);
+    const icons = await Promise.all(hosts.map((host) => service.icon(host)));
+
+    expect(icons.every((icon) => icon !== null)).toBe(true);
+    expect(most).toBeLessThanOrEqual(8);
   });
 });
