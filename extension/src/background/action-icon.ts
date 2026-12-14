@@ -1,18 +1,11 @@
 import { browser } from 'wxt/browser';
-
-/** What the toolbar's icon says at its bottom right: nothing, the site's logins, or locked. */
-export type IconMark = { kind: 'none' } | { kind: 'count'; count: number } | { kind: 'locked' };
+import { countLabel, type IconMark } from '../shared/icon-mark';
 
 /** The neutral ink of the mark, its ring the tile's white: it reads on light and dark toolbars. */
 const INK = '#18181b';
 const RING = '#ffffff';
 const SIZES = [16, 32] as const;
 type Size = (typeof SIZES)[number];
-
-/** A count as the mark shows it: one character, two past nine. */
-export function countLabel(count: number): string {
-  return count > 9 ? '9+' : String(count);
-}
 
 const bitmaps = new Map<Size, Promise<ImageBitmap>>();
 

@@ -1,4 +1,5 @@
 import type { ItemType } from '@ismou-workspace/pass-contracts/vault';
+import type { IconMark } from './icon-mark';
 
 /*
  * What the extension's parts tell each other. The background holds the account, the vault key
@@ -64,7 +65,8 @@ export type MenuState =
   | { status: 'expired' }
   | { status: 'signed-out' }
   | { status: 'no-vault'; passUrl: string }
-  | { status: 'locked' }
+  /** `pin`: this browser has one, typed right in the menu. */
+  | { status: 'locked'; pin: boolean }
   | {
       status: 'ready';
       form: FormKind;
@@ -79,6 +81,8 @@ export type MenuState =
       signUpEmail?: string;
       /** The page asked for a passkey (`mediation: conditional`): those of the site. */
       passkeys: PasskeySuggestion[];
+      /** The settings show sites' icons. */
+      siteIcons: boolean;
     };
 
 export type MenuPick =
@@ -207,6 +211,13 @@ export interface Requests {
     response: { token: string } | null;
   };
   'menu-state': { request: { token: string }; response: MenuState };
+  /** The menu's PIN, tried by the background, which keeps the vault key. */
+  'menu-unlock': {
+    request: { token: string; pin: string };
+    response: { result: 'unlocked' | 'wrong' | 'forgotten' };
+  };
+  /** The mark a frame's fields show, the toolbar's for the frame's site. */
+  'icon-mark': { request: Record<string, never>; response: IconMark };
   /** Answers what to copy: a login's second-factor code, for the page after. */
   'menu-pick': { request: { token: string; pick: MenuPick }; response: { copy?: string } };
   'menu-close': { request: { token: string }; response: null };
@@ -229,9 +240,13 @@ export type Message = {
 export type TabMessage =
   | { type: 'fill'; values: FillValues; sites: string[] | null; focus: boolean }
   | { type: 'show-notification'; token: string }
-  | { type: 'close-menu' };
+  | { type: 'close-menu' }
+  /** Locked, unlocked, the vault read again: fields' marks are asked again. */
+  | { type: 'icon-mark-changed' };
 
 /** The frames' own messages to their content script, through `postMessage` (nothing secret). */
 export type FrameMessage =
   | { source: 'ismou-pass-frame'; type: 'resize'; height: number }
-  | { source: 'ismou-pass-frame'; type: 'close' };
+  | { source: 'ismou-pass-frame'; type: 'close' }
+  /** The menu wants the keyboard (its PIN): given when it was opened on purpose. */
+  | { source: 'ismou-pass-frame'; type: 'focus' };

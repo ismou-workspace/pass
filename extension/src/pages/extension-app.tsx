@@ -13,6 +13,7 @@ import { type ReactNode, useEffect } from 'react';
 import { browser } from 'wxt/browser';
 import { z } from 'zod';
 import { ask } from '../shared/messaging';
+import type { FrameMessage } from '../shared/protocol';
 import { local, session } from '../shared/storage';
 import { extensionTransport } from '../shared/transport';
 
@@ -103,8 +104,9 @@ export function useKeepBackgroundAwake(): void {
 }
 
 /**
- * Unlocking never happens in a frame of a page: the page around could lay its own field over it
- * and read what is typed. The popup (or a window of the extension) unlocks; the frame follows.
+ * The master password is never typed in a frame of a page: the page around could lay its own
+ * field over it and read what is typed. The popup (or a window of the extension) takes it; the
+ * frame follows.
  */
 export async function openUnlock(): Promise<void> {
   try {
@@ -120,7 +122,9 @@ export async function openUnlock(): Promise<void> {
   }
 }
 
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
 /** A frame in a page tells its content script how tall it is, and when it closes. */
-export function tellParent(message: { type: 'resize'; height: number } | { type: 'close' }): void {
+export function tellParent(message: DistributiveOmit<FrameMessage, 'source'>): void {
   window.parent.postMessage({ source: 'ismou-pass-frame', ...message }, '*');
 }

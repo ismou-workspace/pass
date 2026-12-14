@@ -4,7 +4,7 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { z } from 'zod';
 import { passSession, renewPassSession, signIn, signOut, status } from '../background/account';
-import { type IconMark, showIconMark } from '../background/action-icon';
+import { showIconMark } from '../background/action-icon';
 import {
   act,
   captured,
@@ -12,6 +12,7 @@ import {
   type FrameOf,
   fillBest,
   fillItem,
+  isMenuOpen,
   menuState,
   notificationState,
   openMenu,
@@ -22,8 +23,17 @@ import {
   shouldAutoOpen,
   tabGone,
 } from '../background/autofill';
-import { checkAutoLock, lock, refreshVault, touch, vaultData } from '../background/vault';
+import {
+  checkAutoLock,
+  lock,
+  refreshVault,
+  touch,
+  unlockWithDevicePin,
+  vaultData,
+} from '../background/vault';
+import type { IconMark } from '../shared/icon-mark';
 import { answerRequests } from '../shared/messaging';
+import type { TabMessage } from '../shared/protocol';
 import { preferences } from '../shared/storage';
 import { extensionTransport } from '../shared/transport';
 
@@ -61,6 +71,15 @@ async function updateBadge(tabId: number, url: string | undefined): Promise<void
 async function updateBadges(): Promise<void> {
   await showIconMark(await iconMark(undefined)).catch(() => {});
   await updateActiveBadge();
+}
+
+/** Fields' marks follow the toolbar's: every frame asks its own again. */
+async function tellMarksChanged(): Promise<void> {
+  const tabs = await browser.tabs.query({});
+  const told: TabMessage = { type: 'icon-mark-changed' };
+  for (const tab of tabs) {
+    if (tab.id !== undefined) void browser.tabs.sendMessage(tab.id, told).catch(() => {});
+  }
 }
 
 async function updateActiveBadge(): Promise<void> {
@@ -128,6 +147,12 @@ export default defineBackground(() => {
       fromExtensionPage(sender);
       return menuState(token);
     },
+    'menu-unlock': async ({ token, pin }, sender) => {
+      fromExtensionPage(sender);
+      if (!isMenuOpen(token)) throw new Error('This menu closed.');
+      return { result: await unlockWithDevicePin(pin) };
+    },
+    'icon-mark': async (_request, sender) => iconMark(frameOf(sender).url),
     'menu-pick': async ({ token, pick }, sender) => {
       fromExtensionPage(sender);
       return pickFromMenu(token, pick);
@@ -158,15 +183,18 @@ export default defineBackground(() => {
   // Unlocked in a page (the popup, a frame): the vault is read, the logins counted. Locked,
   // signed in or out: every tab's icon says so.
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && 'account' in changes) void updateBadges();
+    if (area === 'local' && 'account' in changes) {
+      void updateBadges().then(tellMarksChanged);
+    }
     if (area !== 'session' || !('vaultKey' in changes)) return;
     if (changes.vaultKey?.newValue) {
       void touch();
       void refreshVault()
         .then(updateBadges)
+        .then(tellMarksChanged)
         .catch(() => {});
     } else {
-      void updateBadges();
+      void updateBadges().then(tellMarksChanged);
     }
   });
   void updateBadges();

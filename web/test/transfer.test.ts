@@ -134,7 +134,13 @@ describe('importing', () => {
               data: {
                 type: 'creditCard',
                 metadata: { name: 'Card' },
-                content: { cardholderName: 'Ada', number: '5555', expirationDate: '2027-11' },
+                content: {
+                  cardholderName: 'Ada',
+                  number: '5555',
+                  verificationNumber: '123',
+                  pin: '0000',
+                  expirationDate: '2027-11',
+                },
               },
             },
             { state: 2, data: { type: 'note', metadata: { name: 'Trashed' }, content: {} } },
@@ -153,7 +159,12 @@ describe('importing', () => {
       username: 'ada',
       fields: [{ label: 'PIN', kind: 'hidden', value: '1234' }],
     });
-    expect(result.items[1]).toMatchObject({ expiryMonth: '11', expiryYear: '2027' });
+    expect(result.items[1]).toMatchObject({
+      expiryMonth: '11',
+      expiryYear: '2027',
+      code: '123',
+      pin: '0000',
+    });
   });
 
   it('recognises each manager’s CSV by its headings', () => {

@@ -6,6 +6,8 @@ import {
   fetchSettings,
   fetchVaults,
   type ItemChange,
+  PinRefusedError,
+  pinServer,
   updateItemRecord,
 } from '@ismou-workspace/pass-contracts/client';
 import {
@@ -17,9 +19,11 @@ import {
   decryptItems,
   decryptSettings,
   decryptVaults,
+  encodeBase64Url,
   type ItemContentInput,
   importVaultKey,
   type SettingsContent,
+  unlockWithPin,
 } from '@ismou-workspace/pass-contracts/vault';
 import { local, preferences, session } from '../shared/storage';
 
@@ -59,6 +63,27 @@ export async function vaultKey(): Promise<CryptoKey | undefined> {
 
 export async function isUnlocked(): Promise<boolean> {
   return (await vaultKey()) !== undefined;
+}
+
+/**
+ * Unlocks with this browser's PIN, for a frame in a page (its menu): the frame never holds the
+ * vault key, the background unwraps it and keeps it. Too many wrong PINs forget it here too.
+ */
+export async function unlockWithDevicePin(
+  pin: string,
+): Promise<'unlocked' | 'wrong' | 'forgotten'> {
+  const stored = await local.get('pin');
+  if (!stored) return 'forgotten';
+  try {
+    const raw = await unlockWithPin(stored, pin, pinServer);
+    await session.set('vaultKey', encodeBase64Url(raw));
+    await session.set('lastActivity', Date.now());
+    return 'unlocked';
+  } catch (error) {
+    if (!(error instanceof PinRefusedError)) throw error;
+    if (error.reason === 'forgotten') await local.remove('pin');
+    return error.reason;
+  }
 }
 
 /** Locks: the key and everything decrypted forgotten. */

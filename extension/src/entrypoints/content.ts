@@ -35,9 +35,20 @@ export default defineContentScript({
       },
     });
 
+    // The fields' marks show the toolbar's badge: asked once a frame has fields, and again
+    // when the background says it changed.
+    let markAsked = false;
+    const askMark = () => {
+      markAsked = true;
+      void ask('icon-mark', {})
+        .then((next) => overlay.setMark(next))
+        .catch(() => {});
+    };
+
     const scan = () => {
       forms = scanForms(document);
       overlay.update(forms);
+      if (!markAsked && forms.some((form) => form.fields.length > 0)) askMark();
     };
     // At most one scan per delay: pages that never stop changing still get theirs.
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -111,6 +122,8 @@ export default defineContentScript({
         overlay.showNotification(`${browser.runtime.getURL('/notification.html')}#${told.token}`);
       } else if (told.type === 'close-menu') {
         overlay.closeMenu();
+      } else if (told.type === 'icon-mark-changed') {
+        if (markAsked) askMark();
       }
       return false;
     });

@@ -239,7 +239,10 @@ export function ItemDetails({ item, vault, onPasswordCopied }: ItemDetailsProps)
       )}
       <PasswordHistory content={content} />
       <Caption>
-        {f.created} {formatDate(item.createdAt)} · {f.updated} {formatDate(item.updatedAt)}
+        {f.created} {formatDate(item.createdAt)}
+        {/* Never changed (to the minute it shows): the creation only. */}
+        {formatDate(item.updatedAt) !== formatDate(item.createdAt) &&
+          ` · ${f.updated} ${formatDate(item.updatedAt)}`}
       </Caption>
     </Stack>
   );

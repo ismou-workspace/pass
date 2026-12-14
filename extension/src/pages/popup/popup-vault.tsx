@@ -51,6 +51,7 @@ import {
   RowTarget,
   SearchBox,
   SectionLabel,
+  SegmentedControl,
   Stack,
   Text,
 } from '@ismou-workspace/ui';
@@ -64,6 +65,7 @@ import {
   PencilSimpleIcon,
   PlusIcon,
   SignInIcon,
+  SquaresFourIcon,
 } from '@phosphor-icons/react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
@@ -243,18 +245,25 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
   const [generator, setGenerator] = useGenerator();
   const [screen, setScreen] = useState<Screen>({ kind: 'item' });
   const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<ItemType | 'all'>('all');
 
   useEffect(() => {
     void ask('activity', {}).catch(() => {});
     void ask('refresh-vault', {}).catch(() => {});
   }, []);
 
-  const all = (items.data?.items ?? []).filter((item) => item.trashedAt === null);
+  const live = (items.data?.items ?? []).filter((item) => item.trashedAt === null);
+  // The filter offers the kinds the vault holds, and only with two or more: nothing to choose
+  // otherwise. A kind gone (its last item deleted) shows everything again.
+  const types = ITEM_TYPES.filter((type) => live.some((item) => item.content.type === type));
+  const type = typeFilter !== 'all' && types.includes(typeFilter) ? typeFilter : undefined;
+  const all = type ? live.filter((item) => item.content.type === type) : live;
   const vaultList = vaults.data ?? [];
   const tabId = tab.data?.id;
   const url = tab.data?.url ?? '';
   const site = siteOf(url);
-  const forSite = site ? loginsForSite(all, url) : [];
+  // The site's logins lead the list, unless another kind is shown.
+  const forSite = site && (!type || type === 'login') ? loginsForSite(all, url) : [];
   const searched = search ? all.filter((item) => matchesSearch(item.content, search)) : [];
   const fillable = (item: DecryptedItem) =>
     forSite.includes(item) || item.content.type === 'card' || item.content.type === 'identity';
@@ -352,7 +361,7 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
         }
         return items.isPending ? null : (
           <Stack gap="sm" align="start">
-            <Text muted>{all.length === 0 ? t.popup.empty : t.popup.noResults}</Text>
+            <Text muted>{live.length === 0 ? t.popup.empty : t.popup.noResults}</Text>
             <Button
               variant="outline"
               size="sm"
@@ -418,6 +427,26 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
       <div className="flex min-h-0 flex-1">
         <Stack gap="md" className="w-72 shrink-0 overflow-y-auto p-3">
           <ErrorAlert title={t.popup.loadFailed} error={items.error ?? vaults.error} />
+          {types.length > 1 && (
+            <SegmentedControl
+              label={t.popup.typeFilter}
+              iconOnly
+              value={type ?? 'all'}
+              onValueChange={(next) => {
+                setTypeFilter(next);
+                setScreen({ kind: 'item' });
+              }}
+              options={[
+                { value: 'all', label: t.popup.all, icon: <SquaresFourIcon /> },
+                ...types.map((each) => ({
+                  value: each,
+                  label: ui.items.plural[each],
+                  icon: <ItemTypeIcon type={each} />,
+                })),
+              ]}
+              className="self-start"
+            />
+          )}
           {items.isPending ? (
             <RowListSkeleton label={t.app.name} media="square" />
           ) : search ? (
@@ -441,7 +470,7 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
                 </Stack>
               )}
               <Stack gap="xs">
-                <SectionLabel>{t.popup.all}</SectionLabel>
+                <SectionLabel>{type ? ui.items.plural[type] : t.popup.all}</SectionLabel>
                 {all.length === 0 ? (
                   <Caption>{t.popup.empty}</Caption>
                 ) : (

@@ -1,10 +1,4 @@
-import {
-  PinRefusedError,
-  useDevicePin,
-  useSiteIcon,
-  useUnlockWithPin,
-  useVaultSession,
-} from '@ismou-workspace/pass-contracts/client';
+import { useSiteIcon } from '@ismou-workspace/pass-contracts/client';
 import { emptyItemContent } from '@ismou-workspace/pass-contracts/vault';
 import { ItemMark } from '@ismou-workspace/pass-ui';
 import {
@@ -25,17 +19,12 @@ import {
   TextLink,
 } from '@ismou-workspace/ui';
 import { EnvelopeSimpleIcon, FingerprintIcon, MagicWandIcon } from '@phosphor-icons/react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { ask } from '../../shared/messaging';
 import type { MenuPick, Suggestion } from '../../shared/protocol';
 import { useMessages } from '../../translations';
-import {
-  extensionPinStore,
-  openUnlock,
-  tellParent,
-  useKeepBackgroundAwake,
-} from '../extension-app';
+import { openUnlock, tellParent, useKeepBackgroundAwake } from '../extension-app';
 
 /** The frame's whole height, told to the page as it changes. */
 function useReportHeight() {
@@ -52,8 +41,8 @@ function useReportHeight() {
   return ref;
 }
 
-function SuggestionMark({ suggestion }: { suggestion: Suggestion }) {
-  const icon = useSiteIcon(suggestion.iconHost);
+function SuggestionMark({ suggestion, siteIcons }: { suggestion: Suggestion; siteIcons: boolean }) {
+  const icon = useSiteIcon(suggestion.iconHost, siteIcons);
   if (suggestion.type === 'login')
     return <LetterMark name={suggestion.markName || suggestion.title} src={icon} />;
   return <ItemMark content={emptyItemContent(suggestion.type)} />;
@@ -80,24 +69,57 @@ function Row({
 }
 
 /**
- * Locked: with this browser's PIN, six small boxes unlocking on the last digit, right under the
- * field; the suggestions follow once unlocked. Without a PIN (or after too many wrong ones), the
- * popup, for the master password.
+ * Locked, with this browser's PIN: six small boxes, nothing else, unlocking on the last digit; the
+ * suggestions follow. The background tries the PIN and keeps the vault key (the frame never holds
+ * it). A wrong PIN: new boxes, ringed red. Without a PIN (or after too many wrong ones): a button
+ * to the popup, for the master password. Opened by its icon, the boxes take the keyboard.
  */
-function MenuUnlock() {
+function MenuUnlock({
+  token,
+  pin,
+  onUnlocked,
+}: {
+  token: string;
+  pin: boolean;
+  onUnlocked: () => void;
+}) {
   const m = useMessages().menu;
-  const devicePin = useDevicePin(extensionPinStore);
-  const unlockWithPin = useUnlockWithPin(extensionPinStore);
-  const [pin, setPin] = useState('');
-  // A wrong PIN empties the boxes (new ones).
+  const boxes = useRef<HTMLDivElement>(null);
+  const [code, setCode] = useState('');
+  // A wrong PIN empties the boxes (new ones), ringed until the next digit.
   const [attempt, setAttempt] = useState(0);
+  const [wrong, setWrong] = useState(false);
+  const [forgotten, setForgotten] = useState(false);
+  const unlock = useMutation({
+    mutationFn: (value: string) => ask('menu-unlock', { token, pin: value }),
+    onSuccess: ({ result }) => {
+      if (result === 'unlocked') return onUnlocked();
+      if (result === 'forgotten') setForgotten(true);
+      retry();
+    },
+    onError: () => retry(),
+  });
 
-  if (devicePin.isPending) return null;
-  const refused = unlockWithPin.error instanceof PinRefusedError ? unlockWithPin.error : null;
-  if (!devicePin.data) {
+  function retry() {
+    setCode('');
+    setWrong(true);
+    setAttempt((count) => count + 1);
+  }
+
+  // A frame in a page can't take the focus itself: the page gives it, then the first box takes it.
+  useEffect(() => {
+    if (!pin) return;
+    const focusBoxes = () => boxes.current?.querySelector('input')?.focus();
+    if (document.hasFocus()) focusBoxes();
+    window.addEventListener('focus', focusBoxes, { once: true });
+    tellParent({ type: 'focus' });
+    return () => window.removeEventListener('focus', focusBoxes);
+  }, [pin]);
+
+  if (!pin || forgotten) {
     return (
       <Stack gap="sm">
-        <Text muted>{refused?.reason === 'forgotten' ? m.pinForgotten : m.locked}</Text>
+        {forgotten && <Text muted>{m.pinForgotten}</Text>}
         <div>
           <Button size="sm" onClick={() => void openUnlock()}>
             {m.unlock}
@@ -107,33 +129,24 @@ function MenuUnlock() {
     );
   }
   return (
-    <Stack gap="sm">
-      <Text muted>{m.pinPrompt}</Text>
+    <div ref={boxes}>
       <CodeInput
         key={attempt}
         size="sm"
         masked
+        autoFocus
         aria-label={m.pin}
-        aria-invalid={refused ? true : undefined}
-        value={pin}
-        onChange={setPin}
-        onComplete={(code) =>
-          unlockWithPin.mutate(code, {
-            onError: () => {
-              setPin('');
-              setAttempt((count) => count + 1);
-            },
-          })
-        }
-        disabled={unlockWithPin.isPending}
+        aria-invalid={wrong ? true : undefined}
+        value={code}
+        onChange={(value) => {
+          setWrong(false);
+          setCode(value);
+        }}
+        onComplete={(value) => unlock.mutate(value)}
+        disabled={unlock.isPending}
+        className="justify-center"
       />
-      {refused?.reason === 'wrong' && <Caption>{m.wrongPin}</Caption>}
-      <div>
-        <Button variant="link" size="sm" onClick={() => void openUnlock()}>
-          {m.usePassword}
-        </Button>
-      </div>
-    </Stack>
+    </div>
   );
 }
 
@@ -143,11 +156,19 @@ export function MenuPage({ token }: { token: string }) {
   const m = t.menu;
   const ref = useReportHeight();
   useKeepBackgroundAwake();
-  const { state } = useVaultSession();
   const menu = useQuery({
-    queryKey: ['menu', token, state.status],
+    queryKey: ['menu', token],
     queryFn: () => ask('menu-state', { token }),
   });
+
+  // The keyboard in the frame: Escape closes it as it does on the page.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') tellParent({ type: 'close' });
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   async function pick(choice: MenuPick) {
     const answer = await ask('menu-pick', { token, pick: choice }).catch(() => ({
@@ -171,7 +192,7 @@ export function MenuPage({ token }: { token: string }) {
       </Stack>
     );
   } else if (data?.status === 'locked') {
-    body = <MenuUnlock />;
+    body = <MenuUnlock token={token} pin={data.pin} onUnlocked={() => void menu.refetch()} />;
   } else if (data?.status === 'ready') {
     const rows: ReactNode[] = [];
     if (data.generated) {
@@ -228,7 +249,7 @@ export function MenuPage({ token }: { token: string }) {
       rows.push(
         <Row
           key={suggestion.itemId}
-          media={<SuggestionMark suggestion={suggestion} />}
+          media={<SuggestionMark suggestion={suggestion} siteIcons={data.siteIcons} />}
           title={suggestion.title}
           description={suggestion.code ? m.code(suggestion.code) : suggestion.subtitle}
           onPick={() => void pick({ kind: 'item', itemId: suggestion.itemId })}
@@ -266,16 +287,18 @@ export function MenuPage({ token }: { token: string }) {
   return (
     <div ref={ref}>
       <Stack gap="sm" className="p-3">
-        <Inline gap="sm">
-          <AppIcon brand="pass" size="sm" />
-          <Caption>
-            {data?.status === 'ready'
-              ? data.form === 'sign-up'
-                ? `${m.signUp} · ${data.host}`
-                : data.host
-              : t.app.name}
-          </Caption>
-        </Inline>
+        {data?.status !== 'locked' && (
+          <Inline gap="sm">
+            <AppIcon brand="pass" size="sm" />
+            <Caption>
+              {data?.status === 'ready'
+                ? data.form === 'sign-up'
+                  ? `${m.signUp} · ${data.host}`
+                  : data.host
+                : t.app.name}
+            </Caption>
+          </Inline>
+        )}
         {body}
       </Stack>
     </div>

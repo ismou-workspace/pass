@@ -7,11 +7,12 @@ import { useSettings } from './use-vault-data.ts';
 /**
  * The picture of a site's icon (an object URL), `undefined` while it loads, when the site has
  * none, or when the settings turn icons off. Asked through the runtime's transport (the page's
- * cookie, the extension's Bearer token), once a session per site.
+ * cookie, the extension's Bearer token), once a session per site. `allowed`: what the settings
+ * say, told by a client that holds no vault key (the extension's frames in pages).
  */
-export function useSiteIcon(host: string | undefined): string | undefined {
+export function useSiteIcon(host: string | undefined, allowed?: boolean): string | undefined {
   const settings = useSettings();
-  const enabled = host !== undefined && settings.data?.content.siteIcons === true;
+  const enabled = host !== undefined && (allowed ?? settings.data?.content.siteIcons === true);
   const icon = useQuery({
     queryKey: ['site-icon', host],
     queryFn: async ({ signal }) => {

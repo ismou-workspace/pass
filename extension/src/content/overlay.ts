@@ -1,4 +1,5 @@
 import { appFaviconSvg } from '@ismou-workspace/ui/brand';
+import { countLabel, type IconMark } from '../shared/icon-mark';
 import type { FieldKind, FormKind, FrameMessage } from '../shared/protocol';
 import type { FillableElement, PageForm } from './page-forms';
 
@@ -43,6 +44,22 @@ function markElement(document: Document): Node {
   return document.importNode(svg, true);
 }
 
+/** The padlock of the mark's badge, white (parsed, never written as HTML). */
+const LOCK_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8" width="7" height="7" aria-hidden="true">' +
+  '<rect x="1" y="3.6" width="6" height="4.4" rx="1" fill="#fff"/>' +
+  '<path d="M2.4 3.8V2.7a1.6 1.6 0 0 1 3.2 0v1.1" fill="none" stroke="#fff" stroke-width="1.2"/></svg>';
+
+/** The badge at the mark's bottom right, as the toolbar's: the site's logins, or locked. */
+function showBadge(badge: HTMLElement, mark: IconMark) {
+  badge.hidden = mark.kind === 'none';
+  if (mark.kind === 'count') badge.textContent = countLabel(mark.count);
+  else if (mark.kind === 'locked') {
+    const lock = new DOMParser().parseFromString(LOCK_SVG, 'image/svg+xml').documentElement;
+    badge.replaceChildren(badge.ownerDocument.importNode(lock, true));
+  } else badge.replaceChildren();
+}
+
 const STYLE = `
   :host { all: initial; }
   .icon {
@@ -52,6 +69,14 @@ const STYLE = `
   }
   .icon:hover { opacity: 1; transform: scale(1.06); }
   .icon:focus-visible { outline: 2px solid #0f919c; outline-offset: 2px; }
+  .badge {
+    position: absolute; right: -4px; bottom: -4px; box-sizing: border-box;
+    min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center; pointer-events: none;
+    background: #18181b; color: #fff; box-shadow: 0 0 0 1.5px #fff;
+    font: 700 9px/13px system-ui, sans-serif;
+  }
+  .badge[hidden] { display: none; }
   iframe {
     position: fixed; z-index: ${Z_TOP}; border: 0; background: transparent; color-scheme: light;
     border-radius: 22px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.08);
@@ -75,9 +100,11 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
 
   const icons = new Map<
     FillableElement,
-    { button: HTMLButtonElement; form: PageForm; kind: FieldKind }
+    { button: HTMLButtonElement; badge: HTMLElement; form: PageForm; kind: FieldKind }
   >();
-  let menu: { frame: HTMLIFrameElement; field: FillableElement } | undefined;
+  let mark: IconMark = { kind: 'none' };
+  /** `explicit`: opened by its icon, so it may take the keyboard (a PIN to type). */
+  let menu: { frame: HTMLIFrameElement; field: FillableElement; explicit: boolean } | undefined;
   let notification: HTMLIFrameElement | undefined;
   let scheduled = false;
 
@@ -157,7 +184,7 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
     frame.style.height = '0px';
     frame.setAttribute('allow', 'clipboard-write');
     shadow.append(frame);
-    menu = { frame, field };
+    menu = { frame, field, explicit: toggle };
     place();
   }
 
@@ -190,6 +217,8 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
     if (data.type === 'resize') {
       frame.style.height = `${Math.ceil(data.height)}px`;
       place();
+    } else if (data.type === 'focus') {
+      if (frame === menu?.frame && menu.explicit) frame.focus();
     } else if (frame === notification) {
       notification.remove();
       notification = undefined;
@@ -247,7 +276,10 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
         button.className = 'icon';
         button.title = 'Ismou Pass';
         button.setAttribute('aria-label', 'Ismou Pass');
-        button.append(markElement(document));
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        showBadge(badge, mark);
+        button.append(markElement(document), badge);
         button.addEventListener('mousedown', (event) => event.preventDefault());
         button.addEventListener('click', (event) => {
           event.preventDefault();
@@ -256,13 +288,18 @@ export function createOverlay(document: Document, callbacks: OverlayCallbacks) {
           void openMenu(field);
         });
         shadow.append(button);
-        icons.set(field, { button, form, kind });
+        icons.set(field, { button, badge, form, kind });
       }
       schedule();
     },
     openMenu,
     closeMenu,
     showNotification,
+    /** The badge every field's mark shows. */
+    setMark(next: IconMark) {
+      mark = next;
+      for (const { badge } of icons.values()) showBadge(badge, mark);
+    },
     /** The form holding a field, with what it is for. */
     fieldOf(element: Element | null) {
       return element ? icons.get(element as FillableElement) : undefined;

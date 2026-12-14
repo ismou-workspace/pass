@@ -159,6 +159,10 @@ export function openMenu(frame: FrameOf, field: FieldKind, form: FormKind): { to
   return { token };
 }
 
+export function isMenuOpen(token: string): boolean {
+  return menus.has(token);
+}
+
 export function closeMenu(token: string): void {
   menus.delete(token);
 }
@@ -181,7 +185,7 @@ export async function menuState(token: string): Promise<MenuState> {
     const record = await fetchVaultKey().catch(() => undefined);
     return record === null
       ? { status: 'no-vault', passUrl: account.passUrl }
-      : { status: 'locked' };
+      : { status: 'locked', pin: (await local.get('pin')) !== undefined };
   }
   if (data.vaults.length === 0) return { status: 'no-vault', passUrl: account.passUrl };
   const { url } = menu.frame;
@@ -226,6 +230,7 @@ export async function menuState(token: string): Promise<MenuState> {
       conditional && conditional.request.kind === 'passkey-get'
         ? passkeysFor(data, conditional.request.rpId, conditional.request.passkey.allowCredentials)
         : [],
+    siteIcons: data.settings.content.siteIcons,
   };
 }
 

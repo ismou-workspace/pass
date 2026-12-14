@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLabel } from '../src/background/action-icon';
+import { countLabel } from '../src/shared/icon-mark';
 
 describe('the toolbar icon’s mark', () => {
   it('shows a count in one character, two past nine', () => {

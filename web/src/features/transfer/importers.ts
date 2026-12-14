@@ -340,7 +340,7 @@ function fromProtonJson(data: Json): ItemContentInput[] {
               number: str(content.number),
               expiryMonth: month(expiryMonth),
               expiryYear: year(expiryYear),
-              code: str(content.verificationCode),
+              code: str(content.verificationNumber),
               pin: str(content.pin),
             },
           ];
