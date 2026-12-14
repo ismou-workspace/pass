@@ -23,6 +23,8 @@ Nothing readable leaves a device. A random **vault key** (AES-256-GCM, WebCrypto
 
 Every blob is `v1.<iv>.<ciphertext>` with associated data naming what it is (`pass:item:<id>`, `pass:vault:<id>`, `pass:settings`…): the server can't swap one for another. Ids are chosen by the clients (UUIDs), so each blob is bound to its id before it is sent. A wrong master password fails the wrapped key's tag: there is no password hash anywhere, signing in is the platform's.
 
+Records keep the keys their client doesn't know (every schema of an item, a vault, the settings is `.loose()`): an older client that reads and writes an item again never erases a newer client's fields.
+
 The server sees: which account, item ids, their vault's id, their revision, dates, whether they are in the trash (it empties the trash after 30 days). Writes name the revision they read: another device's change in between is a `409`, never overwritten.
 
 **PIN** (per device, optional; six digits, typed in a box each, unlocking on the last one): the vault key wrapped by a key made of the PIN (Argon2id) and of a secret the server keeps per device (`unlock_keys`), released only against the PIN's verifier, forgotten after 5 wrong tries in a row. Neither side alone can brute-force it: the server never sees the device's blob or salt, the device can't try PINs without the server counting.
@@ -59,6 +61,10 @@ Named **Ismou Pass** wherever it speaks for itself (the browser's lists and tool
 
 Read in the browser, never sent anywhere as such: Bitwarden (JSON, with passkeys; CSV), Proton Pass (its zip, with passkeys: their `content` is MessagePack in MessagePack, the key as COSE parameters turned into PKCS#8; CSV), 1Password, Chrome/Edge/Brave and Firefox CSVs, any spreadsheet whose headings say what they hold. An item Pass already has (the same values, not in the trash) isn't made twice: importing a file again adds the passkeys it brings to logins Pass has, and nothing else. Export: Pass' JSON (every vault and item, imported back as is) or a CSV of logins, after the master password.
 
+## The Android app
+
+Ismou Pass on Android (`net.ismou.pass`, in the mobile repository, `apps/pass`) keeps the vault on the phone with the same encryption, and fills it in every app and browser: an Android autofill service, and a Credential Manager provider for passwords and passkeys (Android 14+). Its design is in the mobile repository's `docs/pass.md`. It reads and writes the same encrypted data as the web and the extension.
+
 ## Not yet
 
-Sharing items or vaults with other accounts, attachments, email aliases (Mail could provide them), rotating the vault key, a mobile app.
+Sharing items or vaults with other accounts, attachments, email aliases (Mail could provide them), rotating the vault key.
