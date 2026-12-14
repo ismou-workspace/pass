@@ -39,6 +39,7 @@ import {
   changeItem,
   changeVaultSettings,
   createItem,
+  markUsed,
   touch,
   type VaultData,
   vaultData,
@@ -297,6 +298,7 @@ export async function fillItem(tabId: number, item: DecryptedItem, form: FormKin
     },
     login ? undefined : 0,
   );
+  void markUsed(item);
 }
 
 /**
@@ -355,6 +357,7 @@ export async function pickFromMenu(token: string, pick: MenuPick): Promise<{ cop
     },
     frameId,
   );
+  void markUsed(item);
   const code = login?.totp && menu.form !== 'otp' ? totpCode(login.totp)?.code : undefined;
   return code ? { copy: code } : {};
 }

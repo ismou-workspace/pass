@@ -45,10 +45,35 @@ export default defineContentScript({
         .catch(() => {});
     };
 
+    // An empty sign-in field taking the focus opens the suggestions, when some match. A filled
+    // one doesn't (its mark at its end still does): checked again once the background answers,
+    // as a fill focuses each field before it writes its value.
+    const autoOpened = new WeakSet<Element>();
+    const autoOpen = (target: Element, once = false) => {
+      const field = overlay.fieldOf(target);
+      if (field?.form.kind !== 'sign-in') return;
+      const input = target as HTMLInputElement;
+      if (input.value || (once && autoOpened.has(input))) return;
+      void ask('auto-open', { form: field.form.kind })
+        .then((open) => {
+          if (open && document.activeElement === input && !input.value) {
+            autoOpened.add(input);
+            void overlay.openMenu(input, false);
+          }
+        })
+        .catch(() => {});
+    };
+    // A field focused by the page itself (autofocus) was focused before it was scanned.
+    const autoOpenFocused = () => {
+      const active = document.activeElement;
+      if (active && active !== document.body) autoOpen(active, true);
+    };
+
     const scan = () => {
       forms = scanForms(document);
       overlay.update(forms);
       if (!markAsked && forms.some((form) => form.fields.length > 0)) askMark();
+      autoOpenFocused();
     };
     // At most one scan per delay: pages that never stop changing still get theirs.
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -73,26 +98,9 @@ export default defineContentScript({
         () => forms,
         (submission) => void ask('captured', { submission }).catch(() => {}),
       );
-      // An empty sign-in field taking the focus opens the suggestions, when some match. A filled
-      // one doesn't (its mark at its end still does): checked again once the background answers,
-      // as a fill focuses each field before it writes its value.
-      document.addEventListener(
-        'focusin',
-        (event) => {
-          const field = overlay.fieldOf(event.target as Element);
-          if (field?.form.kind !== 'sign-in') return;
-          const input = event.target as HTMLInputElement;
-          if (input.value) return;
-          void ask('auto-open', { form: field.form.kind })
-            .then((open) => {
-              if (open && document.activeElement === input && !input.value) {
-                void overlay.openMenu(input, false);
-              }
-            })
-            .catch(() => {});
-        },
-        true,
-      );
+      document.addEventListener('focusin', (event) => autoOpen(event.target as Element), true);
+      // A field focused before the page was scanned (autofocus) gets its suggestions too.
+      autoOpenFocused();
       // The top frame shows what a submission on the page before left to ask.
       if (window.top === window) {
         void ask('pending-notification', {})

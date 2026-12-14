@@ -1,6 +1,6 @@
 import { useEmptyTrash } from '@ismou-workspace/pass-contracts/client';
 import type { DecryptedItem, DecryptedVault } from '@ismou-workspace/pass-contracts/vault';
-import { ItemTypeIcon, usePassUiMessages } from '@ismou-workspace/pass-ui';
+import { FavoriteBadges, ItemTypeIcon, usePassUiMessages } from '@ismou-workspace/pass-ui';
 import {
   Button,
   Dialog,
@@ -151,13 +151,22 @@ export function ItemListPanel({
               ) : undefined
             }
           />
-          <SearchBox
-            value={search}
-            onValueChange={(value) =>
-              navigate(location.hrefWith({ search: value }), { replace: true })
-            }
-            placeholder={t.items.searchPlaceholder}
-          />
+          {view.kind === 'all' && !search ? (
+            <FavoriteBadges
+              items={shown.filter((item) => item.content.favorite)}
+              onPick={(item) =>
+                navigate(location.hrefWith({ item: item.id, edit: undefined, create: undefined }))
+              }
+            />
+          ) : (
+            <SearchBox
+              value={search}
+              onValueChange={(value) =>
+                navigate(location.hrefWith({ search: value }), { replace: true })
+              }
+              placeholder={t.items.searchPlaceholder}
+            />
+          )}
         </Stack>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-(--frame-clearance)">

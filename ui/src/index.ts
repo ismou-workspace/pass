@@ -1,6 +1,7 @@
 /* What Pass' web client and its browser extension both draw. */
 
 export { GeneratorPanel, type GeneratorPanelProps } from './generator/generator-panel';
+export { FavoriteBadges, type FavoriteBadgesProps } from './items/favorite-badges';
 export {
   cardLine,
   ItemDetails,

@@ -72,6 +72,8 @@ const common = {
   title: text(500),
   note: text(50_000),
   favorite: z.boolean().default(false),
+  /** When a device last filled or copied it: what the lists sort by. */
+  lastUsedAt: z.iso.datetime().optional(),
   fields: z.array(CustomFieldSchema).max(100).default([]),
 };
 
@@ -223,10 +225,15 @@ export function withPasswordHistory(
   };
 }
 
-/** Sorted by title, the favorites first. */
+/** When an item was last put to use, else last changed (the favorites don't count). */
+export function lastActivityOf(item: DecryptedItem): string {
+  return item.content.lastUsedAt ?? item.updatedAt;
+}
+
+/** Sorted by the latest use, else the latest change, then by title. */
 export function compareItems(a: DecryptedItem, b: DecryptedItem): number {
-  if (a.content.favorite !== b.content.favorite) return a.content.favorite ? -1 : 1;
   return (
+    lastActivityOf(b).localeCompare(lastActivityOf(a)) ||
     a.content.title.localeCompare(b.content.title, undefined, { sensitivity: 'base' }) ||
     a.id.localeCompare(b.id)
   );

@@ -22,6 +22,7 @@ export interface ImportPlan {
 function sameness(content: ItemContent): string {
   const {
     favorite: _favorite,
+    lastUsedAt: _lastUsedAt,
     fields,
     ...rest
   } = content as ItemContent & { passkeys?: unknown; passwordHistory?: unknown };

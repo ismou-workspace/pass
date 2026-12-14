@@ -64,6 +64,7 @@ function login(input: {
   urls?: string[];
   note?: string;
   favorite?: boolean;
+  lastUsedAt?: string;
   fields?: CustomField[];
   passkeys?: Passkey[];
 }): ItemContentInput {
@@ -78,6 +79,7 @@ function login(input: {
     urls,
     note: input.note ?? '',
     favorite: input.favorite ?? false,
+    ...(input.lastUsedAt ? { lastUsedAt: input.lastUsedAt } : {}),
     fields: input.fields ?? [],
     passkeys: input.passkeys ?? [],
   };
@@ -284,6 +286,11 @@ export function protonPasskey(entry: Json): Passkey | undefined {
   }
 }
 
+/** When Proton last used the item, else last changed it (seconds since 1970). */
+function protonUsedAt(item: Json): string | undefined {
+  const seconds = Number(item.lastUseTime) || Number(item.modifyTime);
+  return seconds > 0 ? new Date(seconds * 1000).toISOString() : undefined;
+}
 function protonFields(raw: unknown): CustomField[] {
   return asArray(raw).map((entry) => {
     const object = asObject(entry);
@@ -309,6 +316,7 @@ function fromProtonJson(data: Json): ItemContentInput[] {
         title: str(metadata.name),
         note: str(metadata.note),
         favorite: item.pinned === true,
+        lastUsedAt: protonUsedAt(item),
         fields: protonFields(data.extraFields),
       };
       switch (str(data.type)) {

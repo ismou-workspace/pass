@@ -30,7 +30,7 @@ export async function decryptItem(key: CryptoKey, item: Item): Promise<Decrypted
 }
 
 /**
- * Every item that decrypts, sorted (favorites, then titles), and how many didn't (tampered with,
+ * Every item that decrypts, sorted (latest use, else latest change), and how many didn't (tampered with,
  * or written by a newer client): they are left out rather than failing the whole vault.
  */
 export async function decryptItems(

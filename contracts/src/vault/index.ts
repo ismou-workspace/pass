@@ -73,6 +73,7 @@ export {
   itemSubtitle,
   type LoginContent,
   LoginContentSchema,
+  lastActivityOf,
   matchesSearch,
   type NoteContent,
   NoteContentSchema,

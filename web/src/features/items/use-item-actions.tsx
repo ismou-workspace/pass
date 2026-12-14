@@ -75,7 +75,14 @@ export function useItemActions(
         label: a.copyPassword,
         icon: <CopyIcon />,
         onSelect: () =>
-          void navigator.clipboard.writeText(password).then(() => remember(password, '')),
+          void navigator.clipboard.writeText(password).then(() => {
+            remember(password, '');
+            save.mutate({
+              item,
+              vaultId: item.vaultId,
+              content: { ...item.content, lastUsedAt: new Date().toISOString() },
+            });
+          }),
       });
     }
     actions.push({

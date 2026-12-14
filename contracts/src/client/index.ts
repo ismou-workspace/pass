@@ -70,6 +70,7 @@ export {
   type ItemChange,
   importItemRecords,
   isConflict,
+  markItemUsed,
   updateItemRecord,
   updateVaultRecord,
 } from './vault-actions.ts';

@@ -85,6 +85,13 @@ export async function updateItemRecord(
   return decryptedOf(updated, content);
 }
 
+/** An item marked as used now (a fill, a copy): it goes first in the lists. */
+export function markItemUsed(key: CryptoKey, item: DecryptedItem): Promise<DecryptedItem> {
+  return updateItemRecord(key, item, {
+    content: { ...item.content, lastUsedAt: new Date().toISOString() },
+  });
+}
+
 /** Creates many items at once (an import), in batches the server takes. */
 export async function importItemRecords(
   key: CryptoKey,

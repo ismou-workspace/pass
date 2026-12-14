@@ -6,6 +6,7 @@ import {
   fetchSettings,
   fetchVaults,
   type ItemChange,
+  markItemUsed,
   PinRefusedError,
   pinServer,
   updateItemRecord,
@@ -198,6 +199,19 @@ export async function changeItem(
   invalidate();
   void refreshVault().catch(() => {});
   return updated;
+}
+
+/** An item put to use (filled): first in the lists from now on. Best effort, never in the way. */
+export async function markUsed(item: DecryptedItem): Promise<void> {
+  try {
+    const cryptoKey = await vaultKey();
+    if (!cryptoKey) return;
+    await markItemUsed(cryptoKey, item);
+    invalidate();
+    void refreshVault().catch(() => {});
+  } catch {
+    // Another device saved it meanwhile, or the network is away: the next use marks it.
+  }
 }
 
 export async function changeVaultSettings(

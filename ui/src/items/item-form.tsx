@@ -440,14 +440,16 @@ export function ItemForm({
           title={form.failed}
           error={isConflict(error) ? new Error(form.conflict) : error}
         />
-        <Inline justify="end" gap="sm">
-          <Button type="button" variant="outline" onClick={onCancel}>
-            {t.common.cancel}
-          </Button>
-          <Button type="submit" loading={pending}>
-            {creating ? form.create : t.common.save}
-          </Button>
-        </Inline>
+        <div className="sticky bottom-0 border-t bg-background py-3">
+          <Inline justify="end" gap="sm">
+            <Button type="button" variant="outline" onClick={onCancel}>
+              {t.common.cancel}
+            </Button>
+            <Button type="submit" loading={pending}>
+              {creating ? form.create : t.common.save}
+            </Button>
+          </Inline>
+        </div>
       </form>
     </Stack>
   );

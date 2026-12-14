@@ -23,6 +23,7 @@ import {
 } from '@ismou-workspace/pass-contracts/vault';
 import {
   CopyButton,
+  FavoriteBadges,
   GeneratorPanel,
   ItemDetails,
   ItemForm,
@@ -51,7 +52,7 @@ import {
   RowTarget,
   SearchBox,
   SectionLabel,
-  SegmentedControl,
+  SelectOptions,
   Stack,
   Text,
 } from '@ismou-workspace/ui';
@@ -241,6 +242,10 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
   const items = useItems();
   const vaults = useVaults();
   const save = useSaveItem();
+  // The design system's search box takes no autoFocus: the window opens with it focused.
+  useEffect(() => {
+    document.querySelector<HTMLInputElement>('input[type="search"], input')?.focus();
+  }, []);
   const remember = useRememberGenerated();
   const [generator, setGenerator] = useGenerator();
   const [screen, setScreen] = useState<Screen>({ kind: 'item' });
@@ -258,6 +263,7 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
   const types = ITEM_TYPES.filter((type) => live.some((item) => item.content.type === type));
   const type = typeFilter !== 'all' && types.includes(typeFilter) ? typeFilter : undefined;
   const all = type ? live.filter((item) => item.content.type === type) : live;
+  const favorites = live.filter((item) => item.content.favorite);
   const vaultList = vaults.data ?? [];
   const tabId = tab.data?.id;
   const url = tab.data?.url ?? '';
@@ -427,25 +433,37 @@ export function PopupVault({ email, passUrl }: { email: string; passUrl: string 
       <div className="flex min-h-0 flex-1">
         <Stack gap="md" className="w-72 shrink-0 overflow-y-auto p-3">
           <ErrorAlert title={t.popup.loadFailed} error={items.error ?? vaults.error} />
-          {types.length > 1 && (
-            <SegmentedControl
-              label={t.popup.typeFilter}
-              iconOnly
-              value={type ?? 'all'}
-              onValueChange={(next) => {
-                setTypeFilter(next);
-                setScreen({ kind: 'item' });
-              }}
-              options={[
-                { value: 'all', label: t.popup.all, icon: <SquaresFourIcon /> },
-                ...types.map((each) => ({
-                  value: each,
-                  label: ui.items.plural[each],
-                  icon: <ItemTypeIcon type={each} />,
-                })),
-              ]}
-              className="self-start"
-            />
+          {(types.length > 1 || favorites.length > 0) && (
+            <Inline gap="sm">
+              {types.length > 1 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <IconButton
+                      label={t.popup.typeFilter}
+                      icon={type ? <ItemTypeIcon type={type} /> : <SquaresFourIcon />}
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                    <SelectOptions
+                      value={type ?? 'all'}
+                      onValueChange={(next) => {
+                        setTypeFilter(next as ItemType | 'all');
+                        setScreen({ kind: 'item' });
+                      }}
+                      options={[
+                        { value: 'all', label: t.popup.all, icon: <SquaresFourIcon /> },
+                        ...types.map((each) => ({
+                          value: each,
+                          label: ui.items.plural[each],
+                          icon: <ItemTypeIcon type={each} />,
+                        })),
+                      ]}
+                    />
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+              <FavoriteBadges items={favorites} onPick={open} />
+            </Inline>
           )}
           {items.isPending ? (
             <RowListSkeleton label={t.app.name} media="square" />

@@ -74,7 +74,7 @@ export const en = {
       allDescription:
         'Add your first login, or import your passwords from another manager in Settings.',
       favorites: 'No favorites',
-      favoritesDescription: 'Star the items you use most: they show here and first everywhere.',
+      favoritesDescription: 'Star the items you use most: they show here and on the home page.',
       trash: 'The trash is empty',
       trashDescription: 'Items put in the trash stay here 30 days, then go for good.',
       search: 'Nothing matches',

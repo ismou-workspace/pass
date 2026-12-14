@@ -78,7 +78,7 @@ export const fr: Translation<PassMessages> = {
         "Ajoutez votre premier identifiant, ou importez vos mots de passe d'un autre gestionnaire dans les paramètres.",
       favorites: 'Aucun favori',
       favoritesDescription:
-        'Mettez en favori les éléments que vous utilisez le plus : ils apparaissent ici, et en premier partout.',
+        'Mettez en favori les éléments que vous utilisez le plus : ils apparaissent ici et sur l’accueil.',
       trash: 'La corbeille est vide',
       trashDescription: 'Les éléments mis à la corbeille y restent 30 jours, puis disparaissent.',
       search: 'Aucun résultat',
