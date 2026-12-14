@@ -3,7 +3,8 @@ import { normalizeSearch } from './search.ts';
 
 /*
  * What an item holds, once decrypted. Every field has a default, so an item written by an older
- * client still reads; a change only ever adds fields.
+ * client still reads; a change only ever adds fields. Every object is `.loose()`: a key this client
+ * doesn't know is kept as it was, so re-encoding the item on a write never erases a newer client's.
  */
 
 export const ITEM_TYPES = ['login', 'card', 'identity', 'note'] as const;
@@ -29,42 +30,48 @@ export const CUSTOM_FIELD_KINDS = ['text', 'hidden', 'totp'] as const;
 export type CustomFieldKind = (typeof CUSTOM_FIELD_KINDS)[number];
 
 /** A field people add to an item: a text, a hidden value, a second-factor secret. */
-export const CustomFieldSchema = z.object({
-  id: z.string().min(1).max(64),
-  kind: z.enum(CUSTOM_FIELD_KINDS).default('text'),
-  label: text(200),
-  value: text(10_000),
-});
+export const CustomFieldSchema = z
+  .object({
+    id: z.string().min(1).max(64),
+    kind: z.enum(CUSTOM_FIELD_KINDS).default('text'),
+    label: text(200),
+    value: text(10_000),
+  })
+  .loose();
 
 export type CustomField = z.infer<typeof CustomFieldSchema>;
 
 export const PASSWORD_HISTORY_MAX = 10;
 
-export const PasswordHistoryEntrySchema = z.object({
-  password: z.string().max(1_000),
-  /** When it stopped being the password. */
-  changedAt: z.iso.datetime(),
-});
+export const PasswordHistoryEntrySchema = z
+  .object({
+    password: z.string().max(1_000),
+    /** When it stopped being the password. */
+    changedAt: z.iso.datetime(),
+  })
+  .loose();
 
 export type PasswordHistoryEntry = z.infer<typeof PasswordHistoryEntrySchema>;
 
 /** A passkey (WebAuthn, ES256) Pass made for a site, as an authenticator keeps it. */
-export const PasskeySchema = z.object({
-  /** base64url. */
-  credentialId: z.string().min(1).max(1_400),
-  rpId: z.string().min(1).max(253),
-  rpName: text(200),
-  /** The site's id of the account (base64url). */
-  userHandle: text(200),
-  userName: text(200),
-  userDisplayName: text(200),
-  /** The private key, PKCS#8, base64url. */
-  privateKey: z.string().min(1).max(2_000),
-  /** COSE algorithm: ES256. */
-  algorithm: z.literal(-7).default(-7),
-  counter: z.number().int().min(0).default(0),
-  createdAt: z.iso.datetime(),
-});
+export const PasskeySchema = z
+  .object({
+    /** base64url. */
+    credentialId: z.string().min(1).max(1_400),
+    rpId: z.string().min(1).max(253),
+    rpName: text(200),
+    /** The site's id of the account (base64url). */
+    userHandle: text(200),
+    userName: text(200),
+    userDisplayName: text(200),
+    /** The private key, PKCS#8, base64url. */
+    privateKey: z.string().min(1).max(2_000),
+    /** COSE algorithm: ES256. */
+    algorithm: z.literal(-7).default(-7),
+    counter: z.number().int().min(0).default(0),
+    createdAt: z.iso.datetime(),
+  })
+  .loose();
 
 export type Passkey = z.infer<typeof PasskeySchema>;
 
@@ -77,51 +84,57 @@ const common = {
   fields: z.array(CustomFieldSchema).max(100).default([]),
 };
 
-export const LoginContentSchema = z.object({
-  type: z.literal('login'),
-  ...common,
-  username: text(500),
-  email: text(500),
-  password: text(1_000),
-  /** A second-factor secret: an `otpauth://` URI, or its base32 secret alone. */
-  totp: text(2_000),
-  /** The sites it signs in to. */
-  urls: z.array(z.string().max(2_000)).max(50).default([]),
-  passkeys: z.array(PasskeySchema).max(20).default([]),
-  passwordHistory: z.array(PasswordHistoryEntrySchema).max(PASSWORD_HISTORY_MAX).default([]),
-});
+export const LoginContentSchema = z
+  .object({
+    type: z.literal('login'),
+    ...common,
+    username: text(500),
+    email: text(500),
+    password: text(1_000),
+    /** A second-factor secret: an `otpauth://` URI, or its base32 secret alone. */
+    totp: text(2_000),
+    /** The sites it signs in to. */
+    urls: z.array(z.string().max(2_000)).max(50).default([]),
+    passkeys: z.array(PasskeySchema).max(20).default([]),
+    passwordHistory: z.array(PasswordHistoryEntrySchema).max(PASSWORD_HISTORY_MAX).default([]),
+  })
+  .loose();
 
-export const CardContentSchema = z.object({
-  type: z.literal('card'),
-  ...common,
-  holder: text(200),
-  number: text(40),
-  /** `01`…`12`, or empty. */
-  expiryMonth: text(2),
-  /** Four digits, or empty. */
-  expiryYear: text(4),
-  code: text(10),
-  pin: text(12),
-});
+export const CardContentSchema = z
+  .object({
+    type: z.literal('card'),
+    ...common,
+    holder: text(200),
+    number: text(40),
+    /** `01`…`12`, or empty. */
+    expiryMonth: text(2),
+    /** Four digits, or empty. */
+    expiryYear: text(4),
+    code: text(10),
+    pin: text(12),
+  })
+  .loose();
 
-export const IdentityContentSchema = z.object({
-  type: z.literal('identity'),
-  ...common,
-  firstName: text(200),
-  middleName: text(200),
-  lastName: text(200),
-  email: text(500),
-  phone: text(100),
-  company: text(200),
-  address1: text(500),
-  address2: text(500),
-  city: text(200),
-  postalCode: text(50),
-  state: text(200),
-  country: text(200),
-});
+export const IdentityContentSchema = z
+  .object({
+    type: z.literal('identity'),
+    ...common,
+    firstName: text(200),
+    middleName: text(200),
+    lastName: text(200),
+    email: text(500),
+    phone: text(100),
+    company: text(200),
+    address1: text(500),
+    address2: text(500),
+    city: text(200),
+    postalCode: text(50),
+    state: text(200),
+    country: text(200),
+  })
+  .loose();
 
-export const NoteContentSchema = z.object({ type: z.literal('note'), ...common });
+export const NoteContentSchema = z.object({ type: z.literal('note'), ...common }).loose();
 
 export const ItemContentSchema = z.discriminatedUnion('type', [
   LoginContentSchema,

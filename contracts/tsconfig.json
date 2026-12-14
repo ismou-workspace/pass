@@ -1,4 +1,5 @@
 {
   "extends": "@ismou-workspace/tsconfig/react.json",
-  "include": ["src", "test"]
+  "include": ["src", "test"],
+  "exclude": ["test/vectors/generate.ts"]
 }

@@ -2,11 +2,18 @@ import { z } from 'zod';
 import { GeneratorOptionsSchema } from './generator.ts';
 import { VaultColorSchema } from './items.ts';
 
+/*
+ * What a vault and the settings hold: `.loose()` like the items, so a key a newer client wrote is
+ * kept when this one saves them.
+ */
+
 /** What a vault holds, once decrypted. */
-export const VaultContentSchema = z.object({
-  name: z.string().trim().min(1).max(100).catch('Vault'),
-  color: VaultColorSchema.catch('cyan'),
-});
+export const VaultContentSchema = z
+  .object({
+    name: z.string().trim().min(1).max(100).catch('Vault'),
+    color: VaultColorSchema.catch('cyan'),
+  })
+  .loose();
 
 export type VaultContent = z.infer<typeof VaultContentSchema>;
 
@@ -21,29 +28,33 @@ export interface DecryptedVault {
 export const GENERATOR_HISTORY_MAX = 20;
 
 /** A password Pass generated and that was used (filled in, copied): never lost. */
-export const GeneratedPasswordSchema = z.object({
-  password: z.string().max(1_000),
-  createdAt: z.iso.datetime(),
-  /** Where it was filled in, if it was. */
-  site: z.string().max(500).default(''),
-});
+export const GeneratedPasswordSchema = z
+  .object({
+    password: z.string().max(1_000),
+    createdAt: z.iso.datetime(),
+    /** Where it was filled in, if it was. */
+    site: z.string().max(500).default(''),
+  })
+  .loose();
 
 export type GeneratedPassword = z.infer<typeof GeneratedPasswordSchema>;
 
 /** The account's settings, once decrypted: every device's. */
-export const SettingsContentSchema = z.object({
-  /** The email sign-ups fill in; empty: the account's own. */
-  signUpEmail: z.string().max(500).default(''),
-  /** Sites (host names) where Pass never offers to save a login. */
-  neverSave: z.array(z.string().max(253)).max(1_000).default([]),
-  generator: GeneratorOptionsSchema.default(GeneratorOptionsSchema.parse({})),
-  generatorHistory: z.array(GeneratedPasswordSchema).max(GENERATOR_HISTORY_MAX).default([]),
-  /**
-   * Logins show their site's icon, which Pass' server fetches: it then knows the names of the
-   * sites (never anything else of the items).
-   */
-  siteIcons: z.boolean().default(true),
-});
+export const SettingsContentSchema = z
+  .object({
+    /** The email sign-ups fill in; empty: the account's own. */
+    signUpEmail: z.string().max(500).default(''),
+    /** Sites (host names) where Pass never offers to save a login. */
+    neverSave: z.array(z.string().max(253)).max(1_000).default([]),
+    generator: GeneratorOptionsSchema.default(GeneratorOptionsSchema.parse({})),
+    generatorHistory: z.array(GeneratedPasswordSchema).max(GENERATOR_HISTORY_MAX).default([]),
+    /**
+     * Logins show their site's icon, which Pass' server fetches: it then knows the names of the
+     * sites (never anything else of the items).
+     */
+    siteIcons: z.boolean().default(true),
+  })
+  .loose();
 
 export type SettingsContent = z.infer<typeof SettingsContentSchema>;
 

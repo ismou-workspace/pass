@@ -112,8 +112,114 @@ export function siteIconHostOf(content: ItemContent): string | undefined {
   return undefined;
 }
 
-/** A title for a new login of a site: `Example` for `login.example.com`. */
+const APP_SCHEME = 'androidapp://';
+
+/** A segment of a package name: a Java identifier, ASCII, that isn't a reserved word. */
+const PACKAGE_SEGMENT = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+const JAVA_RESERVED_WORDS = new Set([
+  'abstract',
+  'assert',
+  'boolean',
+  'break',
+  'byte',
+  'case',
+  'catch',
+  'char',
+  'class',
+  'const',
+  'continue',
+  'default',
+  'do',
+  'double',
+  'else',
+  'enum',
+  'extends',
+  'final',
+  'finally',
+  'float',
+  'for',
+  'goto',
+  'if',
+  'implements',
+  'import',
+  'instanceof',
+  'int',
+  'interface',
+  'long',
+  'native',
+  'new',
+  'package',
+  'private',
+  'protected',
+  'public',
+  'return',
+  'short',
+  'static',
+  'strictfp',
+  'super',
+  'switch',
+  'synchronized',
+  'this',
+  'throw',
+  'throws',
+  'transient',
+  'try',
+  'void',
+  'volatile',
+  'while',
+  'true',
+  'false',
+  'null',
+  '_',
+]);
+
+/** A package name: dot-separated Java identifiers, at least two segments (`net.example.app`). */
+function isPackageName(name: string): boolean {
+  const segments = name.split('.');
+  return (
+    segments.length >= 2 &&
+    segments.every((segment) => PACKAGE_SEGMENT.test(segment) && !JAVA_RESERVED_WORDS.has(segment))
+  );
+}
+
+/**
+ * The Android app an `androidapp://<package>` address names (the form Bitwarden exports for an app
+ * a login signs in to), `undefined` for anything else. An app is never a site: `siteOf` ignores it.
+ */
+export function appOf(url: string): string | undefined {
+  const value = url.trim();
+  if (!value.startsWith(APP_SCHEME)) return undefined;
+  const name = value.slice(APP_SCHEME.length);
+  return isPackageName(name) ? name : undefined;
+}
+
+/** Whether one of a login's addresses names the Android app of this package. */
+export function matchApp(urls: readonly string[], packageName: string): boolean {
+  if (!isPackageName(packageName)) return false;
+  return urls.some((url) => appOf(url) === packageName);
+}
+
+/** Segments that name no app of their own (`com.example.android`'s `example`). */
+const GENERIC_APP_SEGMENTS = new Set(['android', 'app', 'apps', 'client', 'mobile']);
+
+/** An app's name for a new login: `Example` for `net.example.app`. */
+function appTitle(packageName: string): string {
+  const segments = packageName.split('.');
+  const named =
+    [...segments].reverse().find((segment) => !GENERIC_APP_SEGMENTS.has(segment.toLowerCase())) ??
+    packageName;
+  const words = named.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/**
+ * A title for a new login of an address: `Example` for `login.example.com`, `Example` for the app
+ * `androidapp://net.example.app`; the address itself for anything else.
+ */
 export function siteTitle(address: string): string {
+  const packageName = appOf(address);
+  if (packageName) return appTitle(packageName);
   const site = siteOf(address);
   if (!site) return address;
   return site.name.charAt(0).toUpperCase() + site.name.slice(1);
