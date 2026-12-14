@@ -251,7 +251,8 @@ export const fr: Translation<PassMessages> = {
       title: 'Extension du navigateur',
       description:
         'Pass pour Chrome et Firefox remplit vos identifiants, codes et clés d’accès, et propose d’enregistrer les nouveaux. Elle se connecte avec votre compte Ismou, puis se déverrouille avec votre mot de passe principal ou votre code PIN.',
-      download: "Obtenir l'extension",
+      firefox: 'Installer pour Firefox',
+      chrome: 'Installer pour Chrome',
     },
     transfer: {
       title: 'Importer et exporter',
@@ -276,6 +277,8 @@ export const fr: Translation<PassMessages> = {
     importTitle: 'Importer',
     importDescription:
       'Depuis Bitwarden (.json, .csv), Proton Pass (.zip, .csv), 1Password, Chrome, Edge, Brave, Firefox, ou tout tableur de mots de passe (.csv). Pass lit le fichier ici, dans votre navigateur.',
+    what: 'Quoi importer',
+    allKinds: 'Tout',
     chooseFile: 'Choisir un fichier',
     into: 'Dans le coffre',
     found: (count: number, format: string) =>

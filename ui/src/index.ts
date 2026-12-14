@@ -13,6 +13,7 @@ export {
   CopyButton,
   type CopyButtonProps,
   currentTotp,
+  ItemFavicon,
   ItemMark,
   ItemTypeIcon,
   SecretText,

@@ -48,6 +48,17 @@ export function ItemTypeIcon({ type }: { type: ItemType }) {
   }
 }
 
+/** A login's site icon, small (its type's icon when it has none): for a line of text. */
+export function ItemFavicon({ content }: { content: ItemContent }) {
+  const host = siteIconHostOf(content);
+  const icon = useSiteIcon(host);
+  return icon ? (
+    <img src={icon} alt="" className="size-4 shrink-0 rounded-xs" />
+  ) : (
+    <ItemTypeIcon type={content.type} />
+  );
+}
+
 /**
  * The picture of an item: a login, its site's icon (its first letter while it loads, or when it
  * has none); anything else, its type's icon in the primary colour.

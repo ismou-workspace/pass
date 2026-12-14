@@ -30,7 +30,6 @@ import {
   SettingsSection,
   Stack,
   Text,
-  TextLink,
 } from '@ismou-workspace/ui';
 import { XIcon } from '@phosphor-icons/react';
 import { useMemo, useState } from 'react';
@@ -40,6 +39,7 @@ import {
   readAutoLockMinutes,
   writeAutoLockMinutes,
 } from '../features/lock/device-stores';
+import { ChromeLogo, FirefoxLogo } from '../features/settings/browser-icons';
 import {
   ChangePasswordDialog,
   DeleteEverythingDialog,
@@ -50,7 +50,60 @@ import { ExportDialog, ImportDialog } from '../features/transfer/transfer-dialog
 import { useMessages } from '../translations';
 
 /** Where the extension's builds are published: each release of Pass attaches them. */
-const EXTENSION_DOWNLOAD_URL = 'https://github.com/ismou-workspace/pass/releases/latest';
+const RELEASES_PAGE = 'https://github.com/ismou-workspace/pass/releases/latest';
+const LATEST_RELEASE_API = 'https://api.github.com/repos/ismou-workspace/pass/releases/latest';
+
+type ExtensionBrowser = 'chrome' | 'firefox';
+
+/** The latest release's build for a browser (Firefox: its signed add-on when there is one). */
+async function latestBuild(browser: ExtensionBrowser): Promise<string | undefined> {
+  const response = await fetch(LATEST_RELEASE_API, {
+    headers: { Accept: 'application/vnd.github+json' },
+  });
+  if (!response.ok) return undefined;
+  const release = (await response.json()) as {
+    assets?: { name: string; browser_download_url: string }[];
+  };
+  const assets = release.assets ?? [];
+  const suffixes = browser === 'firefox' ? ['-firefox.xpi', '-firefox.zip'] : ['-chrome.zip'];
+  for (const suffix of suffixes) {
+    const found = assets.find((asset) => asset.name.endsWith(suffix));
+    if (found) return found.browser_download_url;
+  }
+  return undefined;
+}
+
+/** The extension, one button per browser: each takes the latest release's build. */
+function ExtensionSection() {
+  const s = useMessages().settings.extension;
+  const [loading, setLoading] = useState<ExtensionBrowser>();
+  const get = async (browser: ExtensionBrowser) => {
+    setLoading(browser);
+    try {
+      window.location.href = (await latestBuild(browser).catch(() => undefined)) ?? RELEASES_PAGE;
+    } finally {
+      setLoading(undefined);
+    }
+  };
+  return (
+    <SettingsSection title={s.title} description={s.description}>
+      <Inline gap="sm" wrap>
+        <Button
+          variant="outline"
+          loading={loading === 'firefox'}
+          onClick={() => void get('firefox')}
+        >
+          <FirefoxLogo />
+          {s.firefox}
+        </Button>
+        <Button variant="outline" loading={loading === 'chrome'} onClick={() => void get('chrome')}>
+          <ChromeLogo />
+          {s.chrome}
+        </Button>
+      </Inline>
+    </SettingsSection>
+  );
+}
 
 function UnlockSection() {
   const t = useMessages();
@@ -243,14 +296,10 @@ export function SettingsPage() {
       <div className="h-full min-h-0 overflow-y-auto pb-(--frame-clearance)">
         <Stack gap="xl" className="max-w-3xl px-(--frame-gutter) pt-8 pb-12">
           <PageHeader title={t.views.settings} description={s.description} />
+          <ExtensionSection />
           <UnlockSection />
           <PasswordSection />
           <AutofillSection />
-          <SettingsSection title={s.extension.title} description={s.extension.description}>
-            <TextLink external href={EXTENSION_DOWNLOAD_URL}>
-              {s.extension.download}
-            </TextLink>
-          </SettingsSection>
           <SettingsSection title={s.transfer.title} description={s.transfer.description}>
             <Inline gap="sm" wrap>
               <Button variant="outline" onClick={() => setImporting(true)}>

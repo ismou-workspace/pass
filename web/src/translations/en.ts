@@ -242,7 +242,8 @@ export const en = {
       title: 'Browser extension',
       description:
         'Pass for Chrome and Firefox fills in your logins, codes and passkeys, and offers to save the new ones. It signs in with your Ismou account, then unlocks with your master password or PIN.',
-      download: 'Get the extension',
+      firefox: 'Install for Firefox',
+      chrome: 'Install for Chrome',
     },
     transfer: {
       title: 'Import and export',
@@ -265,6 +266,8 @@ export const en = {
     importTitle: 'Import',
     importDescription:
       'From Bitwarden (.json, .csv), Proton Pass (.zip, .csv), 1Password, Chrome, Edge, Brave, Firefox, or any spreadsheet of passwords (.csv). Pass reads the file here, in your browser.',
+    what: 'What to import',
+    allKinds: 'Everything',
     chooseFile: 'Choose a file',
     into: 'Into the vault',
     found: (count: number, format: string) =>

@@ -3,7 +3,12 @@ import {
   useImportItems,
   useSaveItem,
 } from '@ismou-workspace/pass-contracts/client';
-import { WrongPasswordError } from '@ismou-workspace/pass-contracts/vault';
+import {
+  ITEM_TYPES,
+  type ItemType,
+  WrongPasswordError,
+} from '@ismou-workspace/pass-contracts/vault';
+import { ItemTypeIcon, usePassUiMessages } from '@ismou-workspace/pass-ui';
 import {
   Button,
   ColorDot,
@@ -45,17 +50,20 @@ interface DialogProps {
 function ImportForm({ onDone }: { onDone: () => void }) {
   const t = useMessages();
   const m = t.transfer;
+  const ui = usePassUiMessages();
   const { vaults, items } = useVaultItems();
   const importItems = useImportItems();
   const saveItem = useSaveItem();
   const [result, setResult] = useState<ImportResult>();
   const [readError, setReadError] = useState<string>();
   const [vaultId, setVaultId] = useState(vaults[0]?.id ?? '');
+  const [kind, setKind] = useState<ItemType | 'all'>('all');
   const [done, setDone] = useState(0);
   const picker = useFilePicker({
     onPick: async ([picked]) => {
       if (!picked) return;
       setResult(undefined);
+      setKind('all');
       setReadError(undefined);
       try {
         const bytes = new Uint8Array(await picked.file.arrayBuffer());
@@ -71,8 +79,18 @@ function ImportForm({ onDone }: { onDone: () => void }) {
     icon: <ColorDot color={vault.content.color} />,
   }));
   const current = options.find((option) => option.value === vaultId);
-  const count = result?.items.length ?? 0;
-  const plan = useMemo(() => planImport(result?.items ?? [], items), [result, items]);
+  // What the file holds by kind: one kind can be imported alone.
+  const kinds = ITEM_TYPES.filter((type) => result?.items.some((item) => item.type === type));
+  const chosen = kind !== 'all' && kinds.includes(kind) ? kind : 'all';
+  const wanted = useMemo(
+    () =>
+      chosen === 'all'
+        ? (result?.items ?? [])
+        : (result?.items ?? []).filter((item) => item.type === chosen),
+    [result, chosen],
+  );
+  const count = wanted.length;
+  const plan = useMemo(() => planImport(wanted, items), [wanted, items]);
   const toCreate = plan.create.length;
   const passkeyCount = plan.passkeys.reduce((total, { added }) => total + added.length, 0);
   const run = useMutation({
@@ -109,6 +127,37 @@ function ImportForm({ onDone }: { onDone: () => void }) {
           {plan.existing > 0 && <Text muted>{m.existing(plan.existing)}</Text>}
           {passkeyCount > 0 && <Text muted>{m.passkeysAdded(passkeyCount)}</Text>}
         </Stack>
+      )}
+      {kinds.length > 1 && (
+        <FormField label={m.what} htmlFor="import-kind">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <SelectButton id="import-kind" className="self-start">
+                <SelectValue
+                  option={
+                    chosen === 'all'
+                      ? { label: m.allKinds }
+                      : { label: ui.items.plural[chosen], icon: <ItemTypeIcon type={chosen} /> }
+                  }
+                />
+              </SelectButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <SelectOptions
+                value={chosen}
+                onValueChange={(next) => setKind(next as ItemType | 'all')}
+                options={[
+                  { value: 'all', label: m.allKinds },
+                  ...kinds.map((each) => ({
+                    value: each,
+                    label: ui.items.plural[each],
+                    icon: <ItemTypeIcon type={each} />,
+                  })),
+                ]}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </FormField>
       )}
       {current && options.length > 1 && (
         <FormField label={m.into} htmlFor="import-vault">
