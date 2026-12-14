@@ -88,9 +88,11 @@ export {
   withPasswordHistory,
 } from './items.ts';
 export {
+  appOf,
   hostOf,
   isSiteIconHost,
   loginsForSite,
+  matchApp,
   matchLogin,
   matchSite,
   type Site,

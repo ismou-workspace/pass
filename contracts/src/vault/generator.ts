@@ -3,20 +3,22 @@ import { z } from 'zod';
 import { randomInt } from './encoding.ts';
 
 /** How passwords are generated: the settings keep the last choice. */
-export const GeneratorOptionsSchema = z.object({
-  kind: z.enum(['password', 'passphrase']).catch('password'),
-  length: z.number().int().min(8).max(128).catch(20),
-  uppercase: z.boolean().catch(true),
-  lowercase: z.boolean().catch(true),
-  digits: z.boolean().catch(true),
-  symbols: z.boolean().catch(true),
-  /** Leaves out what reads alike (I, l, 1, O, 0). */
-  avoidAmbiguous: z.boolean().catch(false),
-  words: z.number().int().min(3).max(12).catch(5),
-  separator: z.string().max(3).catch('-'),
-  capitalize: z.boolean().catch(true),
-  includeNumber: z.boolean().catch(true),
-});
+export const GeneratorOptionsSchema = z
+  .object({
+    kind: z.enum(['password', 'passphrase']).catch('password'),
+    length: z.number().int().min(8).max(128).catch(20),
+    uppercase: z.boolean().catch(true),
+    lowercase: z.boolean().catch(true),
+    digits: z.boolean().catch(true),
+    symbols: z.boolean().catch(true),
+    /** Leaves out what reads alike (I, l, 1, O, 0). */
+    avoidAmbiguous: z.boolean().catch(false),
+    words: z.number().int().min(3).max(12).catch(5),
+    separator: z.string().max(3).catch('-'),
+    capitalize: z.boolean().catch(true),
+    includeNumber: z.boolean().catch(true),
+  })
+  .loose();
 
 export type GeneratorOptions = z.infer<typeof GeneratorOptionsSchema>;
 

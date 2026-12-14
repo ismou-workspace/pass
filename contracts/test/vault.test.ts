@@ -7,9 +7,12 @@ import {
   decryptItem,
   decryptJson,
   decryptSettings,
+  decryptVault,
   emptyItemContent,
   encryptItemContent,
   encryptJson,
+  encryptSettings,
+  encryptVaultContent,
   formatRecoveryKey,
   generatePassphrase,
   generatePassword,
@@ -151,6 +154,70 @@ describe('encrypted records', () => {
       { password: 'one', changedAt: NOW },
     ]);
     expect(withPasswordHistory(after, after)).toBe(after);
+  });
+
+  it('keeps the keys a newer client wrote, through a read and a write of the item', async () => {
+    const key = await importVaultKey(randomBytes(32));
+    const item = {
+      id: 'item-a',
+      vaultId: 'vault',
+      revision: 0,
+      trashedAt: null,
+      createdAt: NOW,
+      updatedAt: NOW,
+    };
+    const newer = {
+      ...emptyItemContent('login'),
+      title: 'Bank',
+      passkeyHint: 'usb',
+      fields: [
+        { id: 'branch', kind: 'text' as const, label: 'Branch', value: '42', colour: 'teal' },
+      ],
+    };
+    const read = await decryptItem(key, {
+      ...item,
+      content: await encryptItemContent(key, 'item-a', newer),
+    });
+    expect(read.content).toMatchObject({ passkeyHint: 'usb', fields: [{ colour: 'teal' }] });
+
+    // Read by this client, changed, written again: the newer keys are still there.
+    const again = await decryptItem(key, {
+      ...item,
+      content: await encryptItemContent(key, 'item-a', { ...read.content, title: 'Bank 2' }),
+    });
+    expect(again.content).toMatchObject({
+      title: 'Bank 2',
+      passkeyHint: 'usb',
+      fields: [{ colour: 'teal' }],
+    });
+  });
+
+  it('keeps the keys a newer client wrote in the settings and the vaults', async () => {
+    const key = await importVaultKey(randomBytes(32));
+    const saved = await decryptSettings(key, {
+      content: await encryptSettings(key, { ...DEFAULT_SETTINGS, theme: 'dusk' }),
+      revision: 3,
+    });
+    expect(saved.content).toMatchObject({ theme: 'dusk' });
+
+    const written = await encryptSettings(key, { ...saved.content, siteIcons: false });
+    expect((await decryptSettings(key, { content: written, revision: 4 })).content).toMatchObject({
+      theme: 'dusk',
+      siteIcons: false,
+    });
+
+    const vault = await decryptVault(key, {
+      id: 'vault-a',
+      content: await encryptVaultContent(key, 'vault-a', {
+        name: 'Home',
+        color: 'cyan',
+        icon: 'house',
+      }),
+      revision: 0,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    expect(vault.content).toMatchObject({ name: 'Home', icon: 'house' });
   });
 });
 

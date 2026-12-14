@@ -14,7 +14,7 @@ Each document lives in one repository, never copied: link to it. The platform's 
 
 ## Security in one breath
 
-The server never reads what it keeps: everything is encrypted on the devices with the vault key, itself wrapped by the master password (Argon2id) and the recovery key. Never send anything readable to the server, never log a secret, never weaken the KDF floor, bind every blob to its id (associated data), and fill a login only into frames of its own site. A change to the item schemas only adds fields (with defaults): devices read each other's items.
+The server never reads what it keeps: everything is encrypted on the devices with the vault key, itself wrapped by the master password (Argon2id) and the recovery key. Never send anything readable to the server, never log a secret, never weaken the KDF floor, bind every blob to its id (associated data), and fill a login only into frames of its own site. A change to the item schemas only adds fields (with defaults), and they keep the keys they don't know (`.loose()`): devices read and write each other's items.
 
 ## UI in one breath
 
