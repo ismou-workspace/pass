@@ -48,12 +48,12 @@ export function ItemTypeIcon({ type }: { type: ItemType }) {
   }
 }
 
-/** A login's site icon, small (its type's icon when it has none): for a line of text. */
+/** A login's site icon, on white, the size of a badge's icons (its type's icon when it has none). */
 export function ItemFavicon({ content }: { content: ItemContent }) {
   const host = siteIconHostOf(content);
   const icon = useSiteIcon(host);
   return icon ? (
-    <img src={icon} alt="" className="size-4 shrink-0 rounded-xs" />
+    <img src={icon} alt="" className="size-3 shrink-0 rounded-xs bg-white" />
   ) : (
     <ItemTypeIcon type={content.type} />
   );

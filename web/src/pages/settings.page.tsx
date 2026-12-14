@@ -49,56 +49,30 @@ import {
 import { ExportDialog, ImportDialog } from '../features/transfer/transfer-dialogs';
 import { useMessages } from '../translations';
 
-/** Where the extension's builds are published: each release of Pass attaches them. */
-const RELEASES_PAGE = 'https://github.com/ismou-workspace/pass/releases/latest';
-const LATEST_RELEASE_API = 'https://api.github.com/repos/ismou-workspace/pass/releases/latest';
+/**
+ * The extension's builds, which each release of Pass attaches under a name of its version: the
+ * client of that version takes them from the latest release, a download starting at once.
+ */
+const BUILDS_URL = 'https://github.com/ismou-workspace/pass/releases/latest/download';
+const buildUrl = (suffix: string) => `${BUILDS_URL}/ismou-pass-${__PASS_VERSION__}-${suffix}`;
 
-type ExtensionBrowser = 'chrome' | 'firefox';
-
-/** The latest release's build for a browser (Firefox: its signed add-on when there is one). */
-async function latestBuild(browser: ExtensionBrowser): Promise<string | undefined> {
-  const response = await fetch(LATEST_RELEASE_API, {
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!response.ok) return undefined;
-  const release = (await response.json()) as {
-    assets?: { name: string; browser_download_url: string }[];
-  };
-  const assets = release.assets ?? [];
-  const suffixes = browser === 'firefox' ? ['-firefox.xpi', '-firefox.zip'] : ['-chrome.zip'];
-  for (const suffix of suffixes) {
-    const found = assets.find((asset) => asset.name.endsWith(suffix));
-    if (found) return found.browser_download_url;
-  }
-  return undefined;
-}
-
-/** The extension, one button per browser: each takes the latest release's build. */
+/** The extension, one button per browser: each downloads the latest release's build. */
 function ExtensionSection() {
   const s = useMessages().settings.extension;
-  const [loading, setLoading] = useState<ExtensionBrowser>();
-  const get = async (browser: ExtensionBrowser) => {
-    setLoading(browser);
-    try {
-      window.location.href = (await latestBuild(browser).catch(() => undefined)) ?? RELEASES_PAGE;
-    } finally {
-      setLoading(undefined);
-    }
-  };
   return (
     <SettingsSection title={s.title} description={s.description}>
       <Inline gap="sm" wrap>
-        <Button
-          variant="outline"
-          loading={loading === 'firefox'}
-          onClick={() => void get('firefox')}
-        >
-          <FirefoxLogo />
-          {s.firefox}
+        <Button variant="outline" asChild>
+          <a href={buildUrl('firefox.xpi')}>
+            <FirefoxLogo />
+            {s.firefox}
+          </a>
         </Button>
-        <Button variant="outline" loading={loading === 'chrome'} onClick={() => void get('chrome')}>
-          <ChromeLogo />
-          {s.chrome}
+        <Button variant="outline" asChild>
+          <a href={buildUrl('chrome.zip')}>
+            <ChromeLogo />
+            {s.chrome}
+          </a>
         </Button>
       </Inline>
     </SettingsSection>

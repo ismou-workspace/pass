@@ -14,7 +14,7 @@ export function FavoriteBadges({ items, onPick }: FavoriteBadgesProps) {
   return (
     <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
       {items.map((item) => (
-        <Badge key={item.id} variant="default" asChild className="shrink-0">
+        <Badge key={item.id} asChild className="shrink-0">
           <button type="button" onClick={() => onPick(item)}>
             <ItemFavicon content={item.content} />
             {titleOf(item.content)}
