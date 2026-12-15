@@ -182,13 +182,6 @@ export function PassNavigation() {
           <Link to={PASS_WEB_PATHS.trash}>{t.views.trash}</Link>
         </SidebarNavItem>
         <SidebarNavItem
-          asChild
-          icon={<GearSixIcon />}
-          active={pathname === PASS_WEB_PATHS.settings}
-        >
-          <Link to={PASS_WEB_PATHS.settings}>{t.views.settings}</Link>
-        </SidebarNavItem>
-        <SidebarNavItem
           icon={<LockSimpleIcon />}
           onClick={() => void lock()}
           title={t.layout.lockShortcut}
@@ -201,6 +194,19 @@ export function PassNavigation() {
         onOpenChange={setCreating}
         onSaved={(vault) => navigate(vaultPath(vault.id))}
       />
+    </SidebarNav>
+  );
+}
+
+/** The settings, pinned at the bottom of the sidebar, above the account. */
+export function PassSettingsNavigation() {
+  const t = useMessages();
+  const { pathname } = useLocation();
+  return (
+    <SidebarNav label={t.layout.navigation}>
+      <SidebarNavItem asChild icon={<GearSixIcon />} active={pathname === PASS_WEB_PATHS.settings}>
+        <Link to={PASS_WEB_PATHS.settings}>{t.views.settings}</Link>
+      </SidebarNavItem>
     </SidebarNav>
   );
 }
