@@ -8,7 +8,7 @@
   "platform": "0.9.0",
   "runtime": 1,
   "bundle": {
-    "url": "https://github.com/ismou-workspace/pass/releases/download/v0.2.15/ismou-pass-0.2.15.tar.gz",
-    "sha256": "fc653eb12e1429e77e522796541f796d1e202547583aa4c993961a3daad5eb03"
+    "url": "https://github.com/ismou-workspace/pass/releases/download/v0.3.0/ismou-pass-0.3.0.tar.gz",
+    "sha256": "f8a1f0a9079124a20927cf35cd330b2fe7d0bb2b1937822cdbc4a93c77f6cd89"
   }
 }
