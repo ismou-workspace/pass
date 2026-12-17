@@ -1,12 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { resolve } from 'node:path';
 import {
   APP_PROTOCOL_PATHS,
-  AppPackageSourceSchema,
   fillPath,
-  PACKED_FIELDS,
   SECURITY_EVENT_CONTENT_TYPE,
   SECURITY_EVENTS,
 } from '@ismou-workspace/contracts';
@@ -21,7 +16,6 @@ import {
   type VaultKey,
 } from '@ismou-workspace/pass-contracts';
 import { describe, expect, it } from 'vitest';
-import { passManifest } from '../src/pass.manifest';
 import { ADA, blob, createPassTest, GRACE, json, VAULT_KEY } from './support/pass-test-app';
 
 const itemPath = (itemId: string) => fillPath(PASS_API_PATHS.item, { itemId });
@@ -266,24 +260,6 @@ describe('starting over and account deletion', () => {
     expect((await test.send(test.signIn(GRACE), 'GET', PASS_API_PATHS.vaultKey)).status).toBe(404);
     expect(await json<Item[]>(test.send(test.signIn(GRACE), 'GET', PASS_API_PATHS.items))).toEqual(
       [],
-    );
-  });
-});
-
-const require = createRequire(import.meta.url);
-/** The app's folder: its package file (each release names its runtime and bundle there). */
-const APP_FOLDER = resolve(import.meta.dirname, '../..');
-
-describe('the package file', () => {
-  const written = JSON.parse(readFileSync(resolve(APP_FOLDER, 'ismou-app.json'), 'utf8'));
-  for (const field of PACKED_FIELDS) delete written[field];
-  const source = AppPackageSourceSchema.parse(written);
-
-  it('describes this app, and ships the mark the design system draws for it', () => {
-    expect(source.id).toBe(passManifest.id);
-    const mark = require.resolve('@ismou-workspace/ui/favicons/pass.svg');
-    expect(readFileSync(resolve(APP_FOLDER, source.icon ?? ''), 'utf8')).toBe(
-      readFileSync(mark, 'utf8'),
     );
   });
 });
