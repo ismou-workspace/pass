@@ -35,6 +35,7 @@ The server sees: which account, item ids, their vault's id, their revision, date
 
 - **No entity types.** The core routes and searches entities it can read; Pass' are encrypted. Items are the app's own data, under live-update topics (`vault-key`, `vaults`, `items`, `settings`): the web client stays live through the platform's stream like any other app.
 - **Search is on the device** (the palette, the lists): no `GET /api/search`.
+- **A locked index, on Android only** (opt-in, with biometric unlock): the Android app keeps each item's title, username and addresses, sealed by a device key that needs no prompt, so suggestions and the list show while the phone is locked. No secret is kept there; the trade-off is written in `mobile/docs/pass.md`.
 - **No assistant dock**: what a page tells the assistant reaches a model; nothing in Pass is for it.
 - **No activity**: the activity namespaces belong to entity types.
 - **Sites' icons, fetched by the server** (`GET /api/site-icons/:host`, `fetchFromPublicWeb`): the page's best `<link rel="icon">` (never SVG), else `/favicon.ico`, else its registrable domain's, eight sites at a time, kept in memory a week (a site without one, six hours; a site not reached, two minutes, logged: a restart or a network hiccup never leaves letters for hours). Sites never see who asks; Pass' server learns the names of the logins' sites, which it otherwise never reads, so the setting "Show sites' icons" turns them off (they're on by default).
