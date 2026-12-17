@@ -63,7 +63,7 @@ Read in the browser, never sent anywhere as such: Bitwarden (JSON, with passkeys
 
 ## The Android app
 
-Ismou Pass on Android (`net.ismou.pass`, in the mobile repository, `apps/pass`) keeps the vault on the phone with the same encryption, and fills it in every app and browser: an Android autofill service, and a Credential Manager provider for passwords and passkeys (Android 14+). Its design is in the mobile repository's `docs/pass.md`. It reads and writes the same encrypted data as the web and the extension.
+Ismou Pass on Android (`net.ismou.pass`, in the mobile repository, `apps/pass`) keeps the vault on the phone with the same encryption, and fills it in every app and browser: an Android autofill service (its matches in the keyboard's suggestion strip from Android 11, the popup otherwise), and a Credential Manager provider for passwords and passkeys (Android 14+). It unlocks with the master password, or with a fingerprint or face where the phone allows it. DuckDuckGo is a browser of its own for it, as Chrome and Firefox are. Its design is in the mobile repository's `docs/pass.md`. It reads and writes the same encrypted data as the web and the extension.
 
 ## Not yet
 
