@@ -4,56 +4,84 @@ name: Extension
 # builds to the release `release.yml` makes for it. With an addons.mozilla.org API key in the
 # repository's secrets (AMO_JWT_ISSUER, AMO_JWT_SECRET), Firefox's build is signed (unlisted) and
 # attached too: release Firefox installs signed add-ons only.
+#
+# A tag pushed with GITHUB_TOKEN triggers no workflow: sdk-refresh.yml's refreshes release Pass
+# that way. This one follows each run of it, and takes the latest release when that has no
+# extension yet (most runs refresh nothing).
 on:
   push:
     tags: ["v*"]
+  workflow_run:
+    workflows: ["Refresh the platform's packages"]
+    types: [completed]
 
 permissions:
   contents: write
 
 jobs:
   extension:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     env:
       WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
       WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
     steps:
+      # The tag to attach to: the one pushed, or the latest release's when it holds no extension.
+      - name: Find the tag
+        id: tag
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "name=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name + " " + ([.assets[].name | select(endswith(".zip"))] | length | tostring)')
+            if [ "${latest##* }" = 0 ]; then echo "name=${latest%% *}" >> "$GITHUB_OUTPUT"; fi
+          fi
       # actions/checkout can't fetch a SHA-256 repository: git checks it out itself, in the
       # repository's object format (SHA-256, or SHA-1 for one created on GitHub's site).
       - name: Check out
+        if: steps.tag.outputs.name != ''
         run: |
           for format in sha256 sha1; do
             rm -rf .git
             git init --quiet --object-format="$format" .
             git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-            git fetch --quiet --depth 1 origin "refs/tags/$GITHUB_REF_NAME" 2>/dev/null && break
+            git fetch --quiet --depth 1 origin "refs/tags/$TAG" 2>/dev/null && break
           done
           git checkout --quiet FETCH_HEAD
         env:
-          GH_TOKEN: ${{ github.token }}
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+          TAG: ${{ steps.tag.outputs.name }}
+      - if: steps.tag.outputs.name != ''
+        uses: pnpm/action-setup@v4
+      - if: steps.tag.outputs.name != ''
+        uses: actions/setup-node@v4
         with:
           node-version-file: .node-version
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - if: steps.tag.outputs.name != ''
+        run: pnpm install --frozen-lockfile
       - name: Build both browsers' zips
+        if: steps.tag.outputs.name != ''
         run: pnpm --filter @ismou-workspace/pass-extension zip
       - name: Sign Firefox's build
-        if: ${{ env.WEB_EXT_API_KEY != '' }}
+        if: ${{ steps.tag.outputs.name != '' && env.WEB_EXT_API_KEY != '' }}
         run: |
           pnpm --filter @ismou-workspace/pass-extension exec wxt build -b firefox
           pnpm --filter @ismou-workspace/pass-extension sign:firefox
           # web-ext names it after a hash of the add-on's id: named as the zips instead.
-          mv extension/.output/*.xpi "extension/.output/ismou-pass-${GITHUB_REF_NAME#v}-firefox.xpi"
+          mv extension/.output/*.xpi "extension/.output/ismou-pass-${TAG#v}-firefox.xpi"
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
       - name: Attach them to the release
+        if: steps.tag.outputs.name != ''
         run: |
           # release.yml makes the release: wait for it (it builds the app first).
           for attempt in $(seq 1 60); do
-            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
             sleep 20
           done
-          gh release upload "$GITHUB_REF_NAME" extension/.output/*.zip extension/.output/*.xpi --repo "$GITHUB_REPOSITORY" --clobber 2>/dev/null \
-            || gh release upload "$GITHUB_REF_NAME" extension/.output/*.zip --repo "$GITHUB_REPOSITORY" --clobber
+          # The signed build only exists with an AMO key.
+          shopt -s nullglob
+          gh release upload "$TAG" extension/.output/*.zip extension/.output/*.xpi --repo "$GITHUB_REPOSITORY" --clobber
         env:
-          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.name }}
