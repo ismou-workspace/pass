@@ -67,9 +67,18 @@ jobs:
         if: ${{ steps.tag.outputs.name != '' && env.WEB_EXT_API_KEY != '' }}
         run: |
           pnpm --filter @ismou-workspace/pass-extension exec wxt build -b firefox
-          pnpm --filter @ismou-workspace/pass-extension sign:firefox
+          # AMO takes each version once. A refresh raises the app's version, not the extension's: when
+          # the extension's version is signed already, it is not signed again (its xpi is in its release).
+          status=0
+          pnpm --filter @ismou-workspace/pass-extension sign:firefox > "$RUNNER_TEMP/sign.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/sign.log"
+          if [ "$status" != 0 ]; then
+            grep -q "already exists" "$RUNNER_TEMP/sign.log" || exit 1
+            echo "::notice::Firefox's version is signed already: its signed build stays in its release."
+          fi
           # web-ext names it after a hash of the add-on's id: named as the zips instead.
-          mv extension/.output/*.xpi "extension/.output/ismou-pass-${TAG#v}-firefox.xpi"
+          shopt -s nullglob
+          for xpi in extension/.output/*.xpi; do mv "$xpi" "extension/.output/ismou-pass-${TAG#v}-firefox.xpi"; done
         env:
           TAG: ${{ steps.tag.outputs.name }}
       - name: Attach them to the release
