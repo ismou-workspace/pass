@@ -12,9 +12,10 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuTrigger,
+  EntityMenu,
+  EntityMenuButton,
   ErrorAlert,
   FormField,
-  IconButton,
   Inline,
   Input,
   PageHeader,
@@ -218,25 +219,31 @@ function AutofillSection() {
           ) : (
             <RowList>
               {saved.neverSave.map((site) => (
-                <RowListItem key={site}>
-                  <RowColumns>
-                    <RowCell>{site}</RowCell>
-                  </RowColumns>
-                  <RowAction>
-                    <IconButton
-                      variant="ghost"
-                      size="icon-sm"
-                      label={a.removeSite(site)}
-                      icon={<XIcon />}
-                      onClick={() =>
+                <EntityMenu
+                  key={site}
+                  label={t.items.actionsFor(site)}
+                  actions={[
+                    {
+                      id: 'remove',
+                      label: a.removeSite(site),
+                      icon: <XIcon />,
+                      onSelect: () =>
                         change.mutate((current) => ({
                           ...current,
                           neverSave: current.neverSave.filter((other) => other !== site),
-                        }))
-                      }
-                    />
-                  </RowAction>
-                </RowListItem>
+                        })),
+                    },
+                  ]}
+                >
+                  <RowListItem>
+                    <RowColumns>
+                      <RowCell>{site}</RowCell>
+                    </RowColumns>
+                    <RowAction>
+                      <EntityMenuButton />
+                    </RowAction>
+                  </RowListItem>
+                </EntityMenu>
               ))}
             </RowList>
           )}

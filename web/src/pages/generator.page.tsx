@@ -11,6 +11,8 @@ import {
   Caption,
   Card,
   CardContent,
+  EntityMenu,
+  EntityMenuButton,
   PageHeader,
   Panel,
   RowAction,
@@ -22,6 +24,7 @@ import {
   Stack,
   Text,
 } from '@ismou-workspace/ui';
+import { CopyIcon } from '@phosphor-icons/react';
 import { useGeneratorOptions } from '../features/generator/use-generator-options';
 import { useMessages } from '../translations';
 
@@ -33,20 +36,33 @@ function HistoryRow({ entry }: { entry: GeneratedPassword }) {
     new Date(entry.createdAt),
   );
   return (
-    <RowListItem>
-      <RowColumns>
-        <RowCell>
-          <Stack gap="xs">
-            <SecretText value={entry.password} revealed={reveal.revealed} />
-            <Caption>{t.generator.usedOn(entry.site, date)}</Caption>
-          </Stack>
-        </RowCell>
-      </RowColumns>
-      <RowAction>
-        {reveal.toggle}
-        <CopyButton value={entry.password} label={t.views.generator} />
-      </RowAction>
-    </RowListItem>
+    <EntityMenu
+      label={t.items.actionsFor(t.generator.usedOn(entry.site, date))}
+      actions={[
+        {
+          id: 'copy',
+          label: t.items.actions.copyPassword,
+          icon: <CopyIcon />,
+          onSelect: () => void navigator.clipboard.writeText(entry.password),
+        },
+      ]}
+    >
+      <RowListItem>
+        <RowColumns>
+          <RowCell>
+            <Stack gap="xs">
+              <SecretText value={entry.password} revealed={reveal.revealed} />
+              <Caption>{t.generator.usedOn(entry.site, date)}</Caption>
+            </Stack>
+          </RowCell>
+        </RowColumns>
+        <RowAction>
+          {reveal.toggle}
+          <CopyButton value={entry.password} label={t.views.generator} />
+          <EntityMenuButton />
+        </RowAction>
+      </RowListItem>
+    </EntityMenu>
   );
 }
 
