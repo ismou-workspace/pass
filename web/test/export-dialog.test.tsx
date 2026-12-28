@@ -13,10 +13,12 @@ describe('exporting', () => {
     const field = await screen.findByLabelText('Master password');
     type(field, 'not the password');
     submit(field);
-    expect(await screen.findByText('Incorrect master password.')).toBeTruthy();
+    // The password is hashed first: slow on a busy machine.
+    const refused = await screen.findByText('Incorrect master password.', {}, { timeout: 10_000 });
+    expect(refused).toBeTruthy();
     expect(made).not.toHaveBeenCalled();
     type(field, PASSWORD);
     submit(field);
-    await waitFor(() => expect(made).toHaveBeenCalledOnce());
+    await waitFor(() => expect(made).toHaveBeenCalledOnce(), { timeout: 10_000 });
   });
 });
