@@ -1,0 +1,97 @@
+name: Extension
+
+# Pass' own (the other workflows are every app's): a version tag attaches the browser extension's
+# builds to the release `release.yml` makes for it. With an addons.mozilla.org API key in the
+# repository's secrets (AMO_JWT_ISSUER, AMO_JWT_SECRET), Firefox's build is signed (unlisted) and
+# attached too: release Firefox installs signed add-ons only.
+#
+# A tag pushed with GITHUB_TOKEN triggers no workflow: sdk-refresh.yml's refreshes release Pass
+# that way. This one follows each run of it, and takes the latest release when that has no
+# extension yet (most runs refresh nothing).
+on:
+  push:
+    tags: ["v*"]
+  workflow_run:
+    workflows: ["Refresh the platform's packages"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+jobs:
+  extension:
+    if: github.event_name == 'push' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+      WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The tag to attach to: the one pushed, or the latest release's when it holds no extension.
+      - name: Find the tag
+        id: tag
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "name=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name + " " + ([.assets[].name | select(endswith(".zip"))] | length | tostring)')
+            if [ "${latest##* }" = 0 ]; then echo "name=${latest%% *}" >> "$GITHUB_OUTPUT"; fi
+          fi
+      # actions/checkout can't fetch a SHA-256 repository: git checks it out itself, in the
+      # repository's object format (SHA-256, or SHA-1 for one created on GitHub's site).
+      - name: Check out
+        if: steps.tag.outputs.name != ''
+        run: |
+          for format in sha256 sha1; do
+            rm -rf .git
+            git init --quiet --object-format="$format" .
+            git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            git fetch --quiet --depth 1 origin "refs/tags/$TAG" 2>/dev/null && break
+          done
+          git checkout --quiet FETCH_HEAD
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+      - if: steps.tag.outputs.name != ''
+        uses: pnpm/action-setup@v4
+      - if: steps.tag.outputs.name != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - if: steps.tag.outputs.name != ''
+        run: pnpm install --frozen-lockfile
+      - name: Build both browsers' zips
+        if: steps.tag.outputs.name != ''
+        run: pnpm --filter @ismou-workspace/pass-extension zip
+      - name: Sign Firefox's build
+        # Not a prerelease: AMO takes a version once, and its build would take the stable one's number.
+        if: ${{ steps.tag.outputs.name != '' && !contains(steps.tag.outputs.name, '-') && env.WEB_EXT_API_KEY != '' }}
+        run: |
+          pnpm --filter @ismou-workspace/pass-extension exec wxt build -b firefox
+          # AMO takes each version once. A refresh raises the app's version, not the extension's: when
+          # the extension's version is signed already, it is not signed again (its xpi is in its release).
+          status=0
+          pnpm --filter @ismou-workspace/pass-extension sign:firefox > "$RUNNER_TEMP/sign.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/sign.log"
+          if [ "$status" != 0 ]; then
+            grep -q "already exists" "$RUNNER_TEMP/sign.log" || exit 1
+            echo "::notice::Firefox's version is signed already: its signed build stays in its release."
+          fi
+          # web-ext names it after a hash of the add-on's id: named as the zips instead.
+          shopt -s nullglob
+          for xpi in extension/.output/*.xpi; do mv "$xpi" "extension/.output/ismou-pass-${TAG#v}-firefox.xpi"; done
+        env:
+          TAG: ${{ steps.tag.outputs.name }}
+      - name: Attach them to the release
+        if: steps.tag.outputs.name != ''
+        run: |
+          # release.yml makes the release: wait for it (it builds the app first).
+          for attempt in $(seq 1 60); do
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            sleep 20
+          done
+          # The signed build only exists with an AMO key.
+          shopt -s nullglob
+          gh release upload "$TAG" extension/.output/*.zip extension/.output/*.xpi --repo "$GITHUB_REPOSITORY" --clobber
+        env:
+          TAG: ${{ steps.tag.outputs.name }}

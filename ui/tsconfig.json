@@ -1,0 +1,4 @@
+{
+  "extends": "@ismou-workspace/tsconfig/react.json",
+  "include": ["src", "test"]
+}

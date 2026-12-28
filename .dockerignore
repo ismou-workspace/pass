@@ -1,0 +1,10 @@
+**/node_modules
+**/dist
+**/*.db*
+**/.env
+**/.env.*
+!**/.env.development
+.git
+coverage
+**/.output
+**/.wxt
