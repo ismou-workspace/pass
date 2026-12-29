@@ -94,7 +94,7 @@ export function NotificationPage({ token }: { token: string }) {
           </Button>
         }
       >
-        <p>{n.expiredText}</p>
+        <p className="text-small text-grey">{n.expiredText}</p>
       </Ask>
     );
   } else if (data?.status === 'locked') {
@@ -126,7 +126,7 @@ export function NotificationPage({ token }: { token: string }) {
           </>
         }
       >
-        <p>{passkey ? n.lockedPasskey : n.lockedSave}</p>
+        <p className="text-small text-grey">{passkey ? n.lockedPasskey : n.lockedSave}</p>
       </Ask>
     );
   } else if (data?.status === 'failed') {
@@ -143,7 +143,7 @@ export function NotificationPage({ token }: { token: string }) {
           </>
         }
       >
-        <p>{n.noAnswer}</p>
+        <p className="text-small text-grey">{n.noAnswer}</p>
       </Ask>
     );
   } else if (data?.status === 'ready') {

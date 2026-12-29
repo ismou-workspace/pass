@@ -1,6 +1,14 @@
 import { useDevicePin, useRemovePin, useSetUpPin } from '@ismou-workspace/pass-contracts/client';
 import { PinForm } from '@ismou-workspace/pass-ui';
-import { Avatar, Button, Dialog, GroupTitle, Select, Switch } from '@ismou-workspace/ui';
+import {
+  Button,
+  Dialog,
+  GroupTitle,
+  Select,
+  SettingGroup,
+  SettingRow,
+  Switch,
+} from '@ismou-workspace/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ask } from '../../shared/messaging';
@@ -62,68 +70,62 @@ export function SettingsView({ email, name }: { email: string; name: string }) {
   return (
     <div className="grid gap-3 px-2">
       <GroupTitle>{s.locking}</GroupTitle>
-      <Select
-        label={s.autoLock}
-        value={String(prefs.data.autoLockMinutes)}
-        options={AUTO_LOCK_CHOICES.map((minutes) => ({
-          value: String(minutes),
-          label: minutes === 0 ? s.atClose : s.after(minutes),
-        }))}
-        onChange={(value) => save.mutate({ autoLockMinutes: Number(value) })}
-      />
-      <Switch
-        label={s.lockOnIdle}
-        checked={prefs.data.lockOnIdle}
-        onCheckedChange={(lockOnIdle) => save.mutate({ lockOnIdle })}
-      />
-      <Switch
-        label={s.pin}
-        checked={Boolean(pin.data)}
-        onCheckedChange={(on) => (on ? setSettingPin(true) : removePin.mutate())}
-      />
-      {pin.data && (
-        <Button size="small" className="justify-self-start" onClick={() => setSettingPin(true)}>
-          {s.changePin}
-        </Button>
-      )}
+      <SettingGroup>
+        <SettingRow
+          title={s.autoLock}
+          end={
+            <Select
+              shape="pill"
+              label={s.autoLock}
+              value={String(prefs.data.autoLockMinutes)}
+              options={AUTO_LOCK_CHOICES.map((minutes) => ({
+                value: String(minutes),
+                label: minutes === 0 ? s.atClose : s.after(minutes),
+              }))}
+              onChange={(value) => save.mutate({ autoLockMinutes: Number(value) })}
+            />
+          }
+        />
+        <Switch
+          label={s.lockOnIdle}
+          checked={prefs.data.lockOnIdle}
+          onCheckedChange={(lockOnIdle) => save.mutate({ lockOnIdle })}
+        />
+        <Switch
+          label={s.pin}
+          hint={s.pinHint}
+          checked={Boolean(pin.data)}
+          onCheckedChange={(on) => (on ? setSettingPin(true) : removePin.mutate())}
+        />
+        {pin.data && <SettingRow title={s.changePin} onAct={() => setSettingPin(true)} />}
+      </SettingGroup>
       <p className="text-small">{s.closes}</p>
 
       <GroupTitle>{s.autofill}</GroupTitle>
-      <Switch
-        label={s.suggestions}
-        checked={prefs.data.showSuggestions}
-        onCheckedChange={(showSuggestions) => save.mutate({ showSuggestions })}
-      />
-      <Switch
-        label={s.offerToSave}
-        hint={s.offerToSaveHint}
-        checked={prefs.data.offerToSave}
-        onCheckedChange={(offerToSave) => save.mutate({ offerToSave })}
-      />
-      <div className="flex min-h-14 items-center justify-between gap-4">
-        <span>
-          {s.shortcut}
-          <small className="block text-grey text-small">{s.shortcutMac}</small>
-        </span>
-        <kbd className="shrink-0 font-sans">{s.shortcutKeys}</kbd>
-      </div>
+      <SettingGroup>
+        <Switch
+          label={s.suggestions}
+          checked={prefs.data.showSuggestions}
+          onCheckedChange={(showSuggestions) => save.mutate({ showSuggestions })}
+        />
+        <Switch
+          label={s.offerToSave}
+          hint={s.offerToSaveHint}
+          checked={prefs.data.offerToSave}
+          onCheckedChange={(offerToSave) => save.mutate({ offerToSave })}
+        />
+        <SettingRow
+          title={s.shortcut}
+          detail={s.shortcutMac}
+          end={<kbd className="font-sans">{s.shortcutKeys}</kbd>}
+        />
+      </SettingGroup>
 
       <GroupTitle>{s.account}</GroupTitle>
-      <div className="flex items-center gap-3">
-        <Avatar name={name} size={44} />
-        <span className="min-w-0">
-          <b className="block truncate font-medium">{name}</b>
-          <small className="block truncate text-grey text-small">{email}</small>
-        </span>
-      </div>
-      <Button
-        variant="danger"
-        className="justify-self-start"
-        busy={signOut.isPending}
-        onClick={() => signOut.mutate()}
-      >
-        {s.signOut}
-      </Button>
+      <SettingGroup>
+        <SettingRow media={{ person: { name } }} title={name} detail={email} />
+        <SettingRow danger title={s.signOut} onAct={() => signOut.mutate()} />
+      </SettingGroup>
       {settingPin && <PinDialog onClose={() => setSettingPin(false)} />}
     </div>
   );

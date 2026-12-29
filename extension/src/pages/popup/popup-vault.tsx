@@ -152,7 +152,11 @@ export function PopupVault({
         ? t.app.generator
         : screen.kind === 'settings'
           ? t.app.settings
-          : '';
+          : screen.kind === 'item'
+            ? opened
+              ? opened.content.title.trim() || ui.items.untitled
+              : ''
+            : '';
 
   const more = (
     <Menu

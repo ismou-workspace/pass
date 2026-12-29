@@ -67,10 +67,13 @@ export async function vault({
   unlocked = true,
   set = true,
   url = 'https://example.com/in',
+  card = false,
 }: {
   unlocked?: boolean;
   set?: boolean;
   url?: string;
+  /** A card too: more than one kind of item. */
+  card?: boolean;
 } = {}) {
   const raw = randomBytes(32);
   const key = await importVaultKey(raw);
@@ -93,6 +96,21 @@ export async function vault({
       }),
     },
   ];
+  if (card) {
+    const cardId = newRecordId();
+    items.push({
+      id: cardId,
+      vaultId,
+      revision: 1,
+      trashedAt: null,
+      createdAt: NOW,
+      updatedAt: NOW,
+      content: await encryptItemContent(key, cardId, {
+        ...emptyItemContent('card'),
+        title: 'Debit card',
+      }),
+    });
+  }
   const vaults = [
     {
       id: vaultId,

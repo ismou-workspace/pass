@@ -58,6 +58,14 @@ describe('the notification', () => {
     expect(closed(asked)).toBe(false);
   });
 
+  it('the login’s picture takes its item’s tint, not the page’s', async () => {
+    await notification(save);
+    await see('Save this login?');
+    expect(['mint', 'blue', 'peach', 'coral']).toContain(
+      document.querySelector('[data-tint]')?.getAttribute('data-tint'),
+    );
+  });
+
   it('never for this site', async () => {
     const asked = await notification(save);
     await see('Save this login?');

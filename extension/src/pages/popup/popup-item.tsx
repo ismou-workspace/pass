@@ -1,18 +1,15 @@
 import { useChangeItem, useSaveItem, vaultOf } from '@ismou-workspace/pass-contracts/client';
 import { type DecryptedItem, loginsForSite } from '@ismou-workspace/pass-contracts/vault';
-import { type CopiedKind, ItemDetails, ItemHeading } from '@ismou-workspace/pass-ui';
+import { type CopiedKind, ItemDetails } from '@ismou-workspace/pass-ui';
 import { Button, IconButton, Menu, Notice } from '@ismou-workspace/ui';
-import {
-  DotsThreeIcon,
-  PencilSimpleIcon,
-  SignInIcon,
-  StarIcon,
-  TrashIcon,
-} from '@phosphor-icons/react';
+import { DotsThreeIcon, StarIcon, TrashIcon } from '@phosphor-icons/react';
 import { useMessages } from '../../translations';
 import { type PopupVaultData, refreshBackground } from './use-popup-vault';
 
-/** One item: everything it holds, filled, copied, changed or put in the trash. */
+/**
+ * One item: everything it holds (its title is the window's), then what is done with it: filled,
+ * edited; favourites and the trash sit in the menu.
+ */
 export function ItemView({
   item,
   url,
@@ -72,25 +69,6 @@ export function ItemView({
 
   return (
     <div className="grid gap-4 px-2">
-      <ItemHeading content={content}>
-        <IconButton
-          icon={StarIcon}
-          label={content.favorite ? t.item.removeFavorite : t.item.addFavorite}
-          aria-pressed={content.favorite}
-          onClick={() => void rewrite({ ...content, favorite: !content.favorite })}
-        />
-        <IconButton icon={PencilSimpleIcon} label={t.item.edit} onClick={onEdit} />
-        <Menu
-          align="end"
-          trigger={<IconButton icon={DotsThreeIcon} weight="bold" label={t.app.more} />}
-          items={[{ id: 'trash', label: t.item.trash, icon: TrashIcon, onSelect: trash }]}
-        />
-      </ItemHeading>
-      {fillable && (
-        <Button variant="ink" icon={SignInIcon} onClick={() => onFill(item)}>
-          {t.popup.fill}
-        </Button>
-      )}
       {(save.error ?? change.error) && <Notice tone="warning" title={t.popup.failed} />}
       <ItemDetails
         item={item}
@@ -103,6 +81,28 @@ export function ItemView({
         onEdit={onEdit}
         onUnlinkApp={unlink}
       />
+      <div className="flex flex-wrap items-center gap-2">
+        {fillable && (
+          <Button variant="ink" onClick={() => onFill(item)}>
+            {t.popup.fill}
+          </Button>
+        )}
+        <Button onClick={onEdit}>{t.item.edit}</Button>
+        <Menu
+          align="start"
+          trigger={<IconButton icon={DotsThreeIcon} weight="bold" label={t.app.more} />}
+          items={[
+            {
+              id: 'favorite',
+              label: content.favorite ? t.item.removeFavorite : t.item.addFavorite,
+              icon: StarIcon,
+              onSelect: () => void rewrite({ ...content, favorite: !content.favorite }),
+            },
+            'line',
+            { id: 'trash', label: t.item.trash, icon: TrashIcon, onSelect: trash },
+          ]}
+        />
+      </div>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { emptyItemContent } from '@ismou-workspace/pass-contracts/vault';
+import { useItemMedia } from '@ismou-workspace/pass-ui';
 import { List, Row, Select } from '@ismou-workspace/ui';
 import type { ReactNode } from 'react';
 import type { VaultChoice } from '../../shared/protocol';
@@ -22,11 +24,32 @@ export function Ask({
   );
 }
 
+/** An item's row: its picture is the one it has everywhere (from its title). */
+export function TitleRow({
+  title,
+  detail,
+  onOpen,
+}: {
+  title: string;
+  detail?: string;
+  onOpen?: () => void;
+}) {
+  const media = useItemMedia({ ...emptyItemContent('login'), title });
+  return (
+    <Row
+      media={media}
+      title={title}
+      {...(detail !== undefined && { detail })}
+      {...(onOpen && { onOpen })}
+    />
+  );
+}
+
 /** The login it is about. */
 export function LoginRow({ title, detail }: { title: string; detail: string }) {
   return (
     <List>
-      <Row media={{ person: { name: title, thing: 'lilac' } }} title={title} detail={detail} />
+      <TitleRow title={title} detail={detail} />
     </List>
   );
 }

@@ -56,6 +56,7 @@ export function PermissionView({ onAllowed }: { onAllowed?: () => void }) {
     <PopupDoor title={t.title} text={t.text}>
       <Button
         variant="ink"
+        size="large"
         wide
         busy={allow.isPending}
         onClick={() =>
@@ -123,7 +124,7 @@ export function SignInView() {
             signIn.reset();
           }}
         />
-        <Button type="submit" variant="ink" wide busy={signIn.isPending}>
+        <Button type="submit" variant="ink" size="large" wide busy={signIn.isPending}>
           {failed ? t.retry : t.submit}
         </Button>
       </form>
@@ -137,7 +138,13 @@ export function SessionOverView({ coreUrl }: { coreUrl: string }) {
   const signIn = useSignIn();
   return (
     <PopupDoor title={t.title} text={t.text}>
-      <Button variant="ink" wide busy={signIn.isPending} onClick={() => signIn.mutate(coreUrl)}>
+      <Button
+        variant="ink"
+        size="large"
+        wide
+        busy={signIn.isPending}
+        onClick={() => signIn.mutate(coreUrl)}
+      >
         {t.submit}
       </Button>
     </PopupDoor>
@@ -163,10 +170,10 @@ export function SetupView({ email, passUrl }: { email: string; passUrl: string }
   if (looked) {
     return (
       <PopupDoor title={t.stillTitle} text={t.stillText(email)}>
-        <Button variant="ink" wide onClick={create}>
+        <Button variant="ink" size="large" wide onClick={create}>
           {t.create}
         </Button>
-        <Button wide busy={signOut.isPending} onClick={() => signOut.mutate()}>
+        <Button size="large" wide busy={signOut.isPending} onClick={() => signOut.mutate()}>
           {t.other}
         </Button>
       </PopupDoor>
@@ -175,14 +182,21 @@ export function SetupView({ email, passUrl }: { email: string; passUrl: string }
   return (
     <PopupDoor title={t.title} text={t.text}>
       <ol className="grid gap-3">
-        {[t.stepPassword, t.stepRecovery, t.stepReturn].map((step, index) => (
-          <li key={step} className="flex items-center gap-3">
+        {[
+          [t.stepPassword, t.stepPasswordText],
+          [t.stepRecovery, t.stepRecoveryText],
+          [t.stepReturn, t.stepReturnText],
+        ].map(([step, text], index) => (
+          <li key={step} className="flex items-start gap-3">
             <Counter value={index + 1} />
-            {step}
+            <span className="grid min-w-0 gap-0.5">
+              <b className="font-medium">{step}</b>
+              <small className="text-grey text-small">{text}</small>
+            </span>
           </li>
         ))}
       </ol>
-      <Button variant="ink" wide onClick={create}>
+      <Button variant="ink" size="large" wide onClick={create}>
         {t.create}
       </Button>
       <Button

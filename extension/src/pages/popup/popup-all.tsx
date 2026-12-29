@@ -55,7 +55,8 @@ export function AllView({
 
   return (
     <div className="grid gap-3">
-      {types.length > 1 && (
+      {/* Nothing found: the search is the way, the types are not. */}
+      {types.length > 1 && shown.length > 0 && (
         <Filter<ItemType | 'all'>
           label={t.type}
           className="px-2"

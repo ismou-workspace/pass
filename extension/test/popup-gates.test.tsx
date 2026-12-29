@@ -74,6 +74,7 @@ describe('the popup’s doors', () => {
     await vault({ unlocked: false, set: false });
     await popup();
     await see('You don’t have a vault yet');
+    await see('Only you know it. Ismou never stores it.');
     await press('I’ve already created it');
     await see('Still no vault');
     await see('ada@ismou.test has no vault yet');

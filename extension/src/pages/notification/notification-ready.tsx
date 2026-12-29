@@ -1,8 +1,8 @@
-import { Button, List, Row, Select } from '@ismou-workspace/ui';
+import { Button, List, Select } from '@ismou-workspace/ui';
 import { useState } from 'react';
 import type { NotificationAction, NotificationState } from '../../shared/protocol';
 import { useMessages } from '../../translations';
-import { Ask, LoginRow, VaultField } from './notification-body';
+import { Ask, LoginRow, TitleRow, VaultField } from './notification-body';
 
 type Ready<Kind> = Extract<NotificationState, { status: 'ready'; kind: Kind }>;
 
@@ -54,7 +54,7 @@ function UpdateLogin({ data, act, busy }: { data: Ready<'update'> } & Answer) {
       }
     >
       <LoginRow title={data.title} detail={data.username || data.host} />
-      <p>{t.updateText}</p>
+      <p className="text-small text-grey">{t.updateText}</p>
     </Ask>
   );
 }
@@ -85,7 +85,7 @@ function CreatePasskey({ data, act, busy }: { data: Ready<'passkey-create'> } & 
         </>
       }
     >
-      <p>{t.createText}</p>
+      <p className="text-small text-grey">{t.createText}</p>
       {data.logins.length > 0 && (
         <Select
           label={t.saveTo}
@@ -122,9 +122,8 @@ function UsePasskey({ data, act }: { data: Ready<'passkey-get'> } & Answer) {
       {found ? (
         <List>
           {data.passkeys.map((passkey) => (
-            <Row
+            <TitleRow
               key={passkey.credentialId}
-              media={{ person: { name: passkey.title, thing: 'lilac' } }}
               title={passkey.title}
               detail={passkey.userName}
               onOpen={() =>
@@ -138,7 +137,7 @@ function UsePasskey({ data, act }: { data: Ready<'passkey-get'> } & Answer) {
           ))}
         </List>
       ) : (
-        <p>{t.noPasskeyText(data.host)}</p>
+        <p className="text-small text-grey">{t.noPasskeyText(data.host)}</p>
       )}
     </Ask>
   );
