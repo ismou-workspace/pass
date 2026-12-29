@@ -123,12 +123,17 @@ export function useStrength(
 export function PasswordStrength({
   password,
   inputs,
+  always = false,
 }: {
   password: string;
   inputs?: readonly string[];
+  /** Shown before anything is typed too: empty, reading "Strength". */
+  always?: boolean;
 }) {
   const t = usePassUiMessages();
   const score = useStrength(password, inputs);
-  if (score === undefined) return null;
+  if (score === undefined) {
+    return always ? <Strength /> : null;
+  }
   return <Strength level={score as StrengthLevel} word={t.strength.score(score)} />;
 }

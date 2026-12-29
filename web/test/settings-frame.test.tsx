@@ -64,9 +64,17 @@ describe('the settings, framed', () => {
   it('turns off what needs the vault while locked', async () => {
     await framed({ locked: true });
     expect(await screen.findByText('Pass is locked')).toBeTruthy();
-    for (const label of ['Change', 'Create', 'Import', 'Export', 'Delete']) {
-      for (const button of screen.getAllByRole('button', { name: label })) {
-        expect((button as HTMLButtonElement).disabled).toBe(true);
+    // A setting is a whole row that acts; the row's name is its title and its detail.
+    const rows = [
+      /^Master password/,
+      /^Create a new recovery key/,
+      /^Import/,
+      /^Export/,
+      /^Delete all Pass data/,
+    ];
+    for (const name of rows) {
+      for (const row of screen.getAllByRole('button', { name })) {
+        expect((row as HTMLButtonElement).disabled).toBe(true);
       }
     }
   });

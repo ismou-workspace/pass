@@ -6,7 +6,22 @@ import {
   useSettings,
 } from '@ismou-workspace/pass-contracts/client';
 import { DEFAULT_SETTINGS, type SettingsContent } from '@ismou-workspace/pass-contracts/vault';
-import { Button, Field, Select, SettingGroup, SettingRow, Switch } from '@ismou-workspace/ui';
+import {
+  Field,
+  Select,
+  SettingColumns,
+  SettingGroup,
+  SettingRow,
+  Switch,
+} from '@ismou-workspace/ui';
+import type { Icon } from '@phosphor-icons/react';
+import {
+  DeviceMobileIcon,
+  LifebuoyIcon,
+  LockSimpleIcon,
+  ProhibitIcon,
+  PuzzlePieceIcon,
+} from '@phosphor-icons/react';
 import { useEffect, useState } from 'react';
 import { useMessages } from '../../translations';
 import {
@@ -81,29 +96,34 @@ function Rows({
   const removePin = useRemovePin(store);
   const [minutes, setMinutes] = useState(readAutoLockMinutes);
 
-  const act = (title: string, detail: string, label: string, dialog: SettingsDialog) => (
+  /** A row that opens a dialog: the whole row acts, and the serious ones are red. */
+  const act = (
+    title: string,
+    detail: string,
+    dialog: SettingsDialog,
+    icon?: Icon,
+    danger = false,
+  ) => (
     <SettingRow
       key={dialog}
       title={title}
       detail={detail}
       disabled={locked}
-      end={
-        <Button size="small" disabled={locked} onClick={() => onDialog(dialog)}>
-          {label}
-        </Button>
-      }
+      danger={danger}
+      onAct={() => onDialog(dialog)}
+      {...(icon && { media: { icon } })}
     />
   );
 
   return (
     <>
-      <SettingGroup label={m.security}>
-        {act(m.master, m.masterText, m.change, 'password')}
-        {act(m.newKey, m.newKeyText, m.create, 'recovery')}
-      </SettingGroup>
+      {framed && <p className="text-small">{m.onThisDeviceLine}</p>}
+      <SettingColumns>
+        <SettingGroup label={m.security}>
+          {act(m.master, m.masterText, 'password', LockSimpleIcon)}
+          {act(m.newKey, m.newKeyText, 'recovery', LifebuoyIcon)}
+        </SettingGroup>
 
-      <div className="grid grid-cols-1 gap-2">
-        {framed && <p className="px-7 text-small">{m.onThisDeviceLine}</p>}
         <SettingGroup label={m.device}>
           <Switch
             key="pin"
@@ -113,7 +133,7 @@ function Rows({
             checked={Boolean(pin.data)}
             onCheckedChange={(on) => (on ? onDialog('pin') : removePin.mutate())}
           />
-          {pin.data && act(m.changePin, m.changePinText, m.change, 'change-pin')}
+          {pin.data && act(m.changePin, m.changePinText, 'change-pin')}
           <SettingRow
             key="lock"
             title={m.autoLock}
@@ -134,65 +154,57 @@ function Rows({
               />
             }
           />
-          {act(m.removePins, m.removePinsText, m.remove, 'remove-pins')}
+          {act(m.removePins, m.removePinsText, 'remove-pins', undefined, true)}
         </SettingGroup>
-      </div>
 
-      <SettingGroup label={m.autofill}>
-        <SettingRow
-          key="browser"
-          title={m.browser}
-          detail={m.browserText}
-          onOpen={() => open('extension')}
-        />
-        <SettingRow key="phone" title={m.phone} detail={m.phoneText} onOpen={() => open('phone')} />
-        <SettingRow
-          key="never"
-          title={m.neverSaved}
-          detail={locked ? undefined : m.sites(content.neverSave.length)}
-          disabled={locked}
-          onOpen={() => open('never-saved')}
-        />
-      </SettingGroup>
+        <SettingGroup label={m.autofill}>
+          <SettingRow
+            key="browser"
+            title={m.browser}
+            detail={m.browserText}
+            media={{ icon: PuzzlePieceIcon }}
+            onOpen={() => open('extension')}
+          />
+          <SettingRow
+            key="phone"
+            title={m.phone}
+            detail={m.phoneText}
+            media={{ icon: DeviceMobileIcon }}
+            onOpen={() => open('phone')}
+          />
+          <SettingRow
+            key="never"
+            title={m.neverSaved}
+            detail={locked ? undefined : m.sites(content.neverSave.length)}
+            media={{ icon: ProhibitIcon }}
+            disabled={locked}
+            onOpen={() => open('never-saved')}
+          />
+        </SettingGroup>
 
-      <SettingGroup label={m.accounts}>
-        <SuggestedEmail
-          key="email"
-          value={content.signUpEmail}
-          disabled={!save}
-          onSave={(signUpEmail) => save?.((current) => ({ ...current, signUpEmail }))}
-        />
-        <Switch
-          key="icons"
-          label={m.icons}
-          hint={m.iconsText}
-          disabled={!save}
-          checked={content.siteIcons}
-          onCheckedChange={(siteIcons) => save?.((current) => ({ ...current, siteIcons }))}
-        />
-      </SettingGroup>
+        <SettingGroup label={m.accounts}>
+          <SuggestedEmail
+            key="email"
+            value={content.signUpEmail}
+            disabled={!save}
+            onSave={(signUpEmail) => save?.((current) => ({ ...current, signUpEmail }))}
+          />
+          <Switch
+            key="icons"
+            label={m.icons}
+            hint={m.iconsText}
+            disabled={!save}
+            checked={content.siteIcons}
+            onCheckedChange={(siteIcons) => save?.((current) => ({ ...current, siteIcons }))}
+          />
+        </SettingGroup>
 
-      <SettingGroup label={m.data}>
-        {act(m.import, m.importText, m.import, 'import')}
-        {act(m.export, m.exportText, m.export, 'export')}
-        <SettingRow
-          key="delete"
-          title={m.deleteAll}
-          detail={m.deleteAllText}
-          disabled={locked}
-          danger
-          end={
-            <Button
-              size="small"
-              variant="danger"
-              disabled={locked}
-              onClick={() => onDialog('delete')}
-            >
-              {m.delete}
-            </Button>
-          }
-        />
-      </SettingGroup>
+        <SettingGroup label={m.transfer}>
+          {act(m.import, m.importText, 'import')}
+          {act(m.export, m.exportText, 'export')}
+          {act(m.deleteAll, m.deleteAllText, 'delete', undefined, true)}
+        </SettingGroup>
+      </SettingColumns>
     </>
   );
 }

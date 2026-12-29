@@ -12,6 +12,8 @@ export function useNewPassword(labels: {
   password: string;
   confirm: string;
   userInputs: string[];
+  /** The meter is there before anything is typed, as in the preview's change dialog. */
+  alwaysMeter?: boolean;
 }) {
   const t = useMessages();
   const [password, setPassword] = useState('');
@@ -31,7 +33,11 @@ export function useNewPassword(labels: {
           error={errors.password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <PasswordStrength password={password} inputs={labels.userInputs} />
+        <PasswordStrength
+          password={password}
+          inputs={labels.userInputs}
+          always={labels.alwaysMeter}
+        />
       </div>
       <Field
         label={labels.confirm}

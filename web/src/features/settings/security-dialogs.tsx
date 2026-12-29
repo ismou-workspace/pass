@@ -39,6 +39,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
     password: m.newPassword,
     confirm: t.setup.confirm,
     userInputs: [],
+    alwaysMeter: true,
   });
   const refusal = useRefusal(change.error);
   useUnsaved(current !== '');
@@ -67,7 +68,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
         <>
           <Button onClick={onClose}>{t.common.cancel}</Button>
           <Button type="submit" form="pass-password" variant="ink" busy={change.isPending}>
-            {m.change}
+            {t.actions.changePassword}
           </Button>
         </>
       }

@@ -9,7 +9,8 @@ describe('exporting', () => {
     URL.revokeObjectURL = () => {};
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     await renderPassApp({ path: '/settings', items: [login('Acme')] });
-    fireEvent.click((await screen.findAllByRole('button', { name: 'Export' }))[0] as Element);
+    // The settings row says what it does and the words after it: Export, Requires your password.
+    fireEvent.click(await screen.findByRole('button', { name: /^Export/ }));
     const field = await screen.findByLabelText('Master password');
     type(field, 'not the password');
     submit(field);

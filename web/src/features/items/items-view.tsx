@@ -70,7 +70,7 @@ export function ItemsView({
 }: {
   view: ItemsViewKind;
   place: Place;
-  /** What heads the list: the trash's words. */
+  /** Full width above the list, when there is one: the trash's words and its button. */
   head?: ReactNode;
   /** The page's head in place of the words: a vault's name, the trash. */
   pageHead?: PassPageHead;
@@ -370,7 +370,6 @@ export function ItemsView({
     if (empty) {
       return (
         <div className="grid grid-cols-1 gap-3">
-          {head}
           {notices}
           {facets}
           <Empty title={empty.title} action={empty.action}>
@@ -381,7 +380,6 @@ export function ItemsView({
     }
     const listPane = (
       <div className="grid grid-cols-1 gap-3">
-        {head}
         {notices}
         {facets}
         {favourites.length > 0 ? (
@@ -401,27 +399,30 @@ export function ItemsView({
       </div>
     );
     return (
-      <Split
-        list={listPane}
-        onBack={() => openItem(undefined)}
-        reading={
-          gone ? (
-            <Empty title={t.list.goneTitle}>{t.list.goneText}</Empty>
-          ) : (
-            open && (
-              <ItemReader
-                item={open}
-                vaults={data.vaults}
-                vaultName={
-                  data.vaults.find((vault) => vault.id === data.vaultIdOf(open))?.content.name
-                }
-                health={health}
-                menu={menu}
-              />
+      <>
+        {head}
+        <Split
+          list={listPane}
+          onBack={() => openItem(undefined)}
+          reading={
+            gone ? (
+              <Empty title={t.list.goneTitle}>{t.list.goneText}</Empty>
+            ) : (
+              open && (
+                <ItemReader
+                  item={open}
+                  vaults={data.vaults}
+                  vaultName={
+                    data.vaults.find((vault) => vault.id === data.vaultIdOf(open))?.content.name
+                  }
+                  health={health}
+                  menu={menu}
+                />
+              )
             )
-          )
-        }
-      />
+          }
+        />
+      </>
     );
   }
 

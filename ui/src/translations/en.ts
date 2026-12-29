@@ -50,6 +50,7 @@ export const en = {
     previous: (count: number) => `${count} previous ${count === 1 ? 'password' : 'passwords'}`,
     previousTitle: 'Previous passwords',
     replaced: (when: string) => `Replaced ${when}`,
+    replacedOn: (date: string) => `Replaced on ${date}`,
     largeHint: 'Digits and symbols are coloured to make them easier to tell apart.',
     copy: 'Copy',
     close: 'Close',

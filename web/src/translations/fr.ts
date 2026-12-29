@@ -305,7 +305,7 @@ export const fr: Translation<WebMessages> = {
     device: 'Sur cet appareil',
     autofill: 'Remplissage',
     accounts: 'Nouveaux comptes',
-    data: 'Vos données',
+    transfer: 'Importer et exporter',
     master: 'Mot de passe principal',
     masterText: 'Le seul à retenir',
     change: 'Changer',

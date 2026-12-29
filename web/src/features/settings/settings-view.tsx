@@ -55,7 +55,12 @@ export function SettingsView({
   const Settings = unlocked ? UnlockedSettings : LockedSettings;
 
   return (
-    <div className="mx-auto grid w-full max-w-160 grid-cols-1 gap-6">
+    // The settings' own page takes the page's width, in columns; its sub-pages a reading column.
+    <div
+      className={
+        page === null ? 'mx-auto grid w-full gap-6' : 'mx-auto grid w-full max-w-160 gap-6'
+      }
+    >
       {needsVault && !unlocked && (
         <Notice
           title={t.lock.title}

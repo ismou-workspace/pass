@@ -191,7 +191,8 @@ export function ImportDialog({ file, onClose }: { file?: File; onClose: () => vo
               if (dropped) void read(dropped);
             }}
           >
-            <Drop where={m.dropHere}>
+            {/* The zone's own title says where the file goes: no second line of it. */}
+            <Drop>
               <Button busy={step.name === 'reading'} onClick={() => input.current?.click()}>
                 {m.choose}
               </Button>

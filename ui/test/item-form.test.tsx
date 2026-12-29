@@ -31,6 +31,13 @@ function form(type: ItemType) {
 }
 
 describe('ItemForm', () => {
+  it('names the title after the site it is for, and says so in its placeholder', () => {
+    form('login');
+    expect(screen.getByPlaceholderText('Leave empty to use the site’s name')).toBeDefined();
+    form('note');
+    expect(screen.getByPlaceholderText('Cellar door code')).toBeDefined();
+  });
+
   it('names a login after its site when no title is written', () => {
     const { onSubmit, write, submit } = form('login');
     write('Site', 'https://login.example.com/in');

@@ -53,6 +53,7 @@ export const fr: Translation<PassUiMessages> = {
       `${count} ${count === 1 ? 'ancien mot de passe' : 'anciens mots de passe'}`,
     previousTitle: 'Anciens mots de passe',
     replaced: (when: string) => `Remplacé ${when}`,
+    replacedOn: (date: string) => `Remplacé le ${date}`,
     largeHint: 'Les chiffres et les symboles sont en couleur pour mieux les distinguer.',
     copy: 'Copier',
     close: 'Fermer',

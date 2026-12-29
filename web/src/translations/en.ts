@@ -295,7 +295,7 @@ export const en = {
     device: 'On this device',
     autofill: 'Autofill',
     accounts: 'New accounts',
-    data: 'Your data',
+    transfer: 'Import and export',
     master: 'Master password',
     masterText: 'The only one you need to remember',
     change: 'Change',
