@@ -10,8 +10,8 @@ catalogs:
       specifier: 2.6.9
       version: 2.6.9
     '@ismou-workspace/app-client':
-      specifier: ^1.0.0
-      version: 1.0.0
+      specifier: ^1.0.1
+      version: 1.0.1
     '@ismou-workspace/app-react':
       specifier: ^1.0.1
       version: 1.0.1
@@ -279,7 +279,7 @@ importers:
     devDependencies:
       '@ismou-workspace/app-client':
         specifier: 'catalog:'
-        version: 1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+        version: 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@ismou-workspace/tsconfig':
         specifier: 'catalog:'
         version: 1.0.0
@@ -312,7 +312,7 @@ importers:
     dependencies:
       '@ismou-workspace/app-client':
         specifier: 'catalog:'
-        version: 1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+        version: 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@ismou-workspace/contracts':
         specifier: 'catalog:'
         version: 1.0.1
@@ -391,7 +391,7 @@ importers:
     dependencies:
       '@ismou-workspace/app-client':
         specifier: 'catalog:'
-        version: 1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+        version: 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@ismou-workspace/pass-contracts':
         specifier: workspace:^
         version: link:../contracts
@@ -440,7 +440,7 @@ importers:
     dependencies:
       '@ismou-workspace/app-client':
         specifier: 'catalog:'
-        version: 1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+        version: 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@ismou-workspace/app-react':
         specifier: 'catalog:'
         version: 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
@@ -1442,8 +1442,8 @@ packages:
     resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
     engines: {node: '>=18.0.0'}
 
-  '@ismou-workspace/app-client@1.0.0':
-    resolution: {integrity: sha512-Af3Et0T2wyjAf16ezt9qGrBcqg9nTpLL3Sg4v7eMqSzspj/k3ijQGFRrjQvuZn1rCbjflYhZD1GiXOpXOcnp4g==}
+  '@ismou-workspace/app-client@1.0.1':
+    resolution: {integrity: sha512-ZVFkmxPxqCLK7vrYZPV2sseLsThkbw+BUu364/ozK2APVM9Aj8C/iOq60YvRN3KvNSlSvmy1TK4j4KP5ub9sww==}
     peerDependencies:
       '@tanstack/react-query': 5.108.4
       react: 19.3.1
@@ -6247,7 +6247,7 @@ snapshots:
     dependencies:
       minipass: 7.1.3
 
-  '@ismou-workspace/app-client@1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
+  '@ismou-workspace/app-client@1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
       '@ismou-workspace/contracts': 1.0.1
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
@@ -6260,7 +6260,7 @@ snapshots:
 
   '@ismou-workspace/app-react@1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
-      '@ismou-workspace/app-client': 1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+      '@ismou-workspace/app-client': 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@ismou-workspace/contracts': 1.0.1
       '@ismou-workspace/translations': 1.0.1(react@19.3.1)
       '@ismou-workspace/ui': 1.0.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@7.2.0)(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
@@ -6458,7 +6458,7 @@ snapshots:
 
   '@ismou-workspace/web-kit@1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))':
     dependencies:
-      '@ismou-workspace/app-client': 1.0.0(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
+      '@ismou-workspace/app-client': 1.0.1(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(jsdom@31.0.1(@napi-rs/canvas@1.2.1)(@noble/hashes@2.5.0))(vite@8.4.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)))
       '@ismou-workspace/contracts': 1.0.1
       '@ismou-workspace/translations': 1.0.1(react@19.3.1)
       '@tanstack/react-query': 5.108.4(@types/react@19.3.3)(react@19.3.1)
