@@ -1,6 +1,6 @@
 {
   "name": "@ismou-workspace/pass-contracts",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The contracts of Ismou's Pass app: its API's DTOs; its vault (./vault: the end-to-end encryption, the items, the generator, codes, matching sites, health; ./items: what of it a phone uses); and its client (./client), shared by its web client and its browser extension.",
   "license": "MIT",
   "type": "module",
