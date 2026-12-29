@@ -1,13 +1,7 @@
 import { VAULTS_MAX } from '@ismou-workspace/pass-contracts';
 import type { DecryptedVault } from '@ismou-workspace/pass-contracts/vault';
-import { IconButton, List, Menu, type MenuItem, Row } from '@ismou-workspace/ui';
-import {
-  DotsThreeIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  VaultIcon,
-} from '@phosphor-icons/react';
+import { IconButton, List, type MenuItem, Row } from '@ismou-workspace/ui';
+import { PencilSimpleIcon, PlusIcon, TrashIcon, VaultIcon } from '@phosphor-icons/react';
 import { useNavigate, useParams } from 'react-router';
 import { PASS_WEB_PATHS, vaultPath } from '../app.paths';
 import { ItemsView } from '../features/items/items-view';
@@ -49,7 +43,7 @@ export function VaultsPage() {
   const full = vaults.length >= VAULTS_MAX;
   return (
     <PassPage place="vaults">
-      <List className="mx-auto max-w-160">
+      <List className="max-w-140">
         {vaults.map((vault) => (
           <Row
             key={vault.id}
@@ -94,20 +88,13 @@ export function VaultPage() {
     <ItemsView
       view={{ kind: 'vault', vaultId }}
       place="vaults"
-      head={
-        vault && (
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={back} className="text-grey">
-              {t.places.vaults}
-            </button>
-            <h1 className="min-w-0 flex-1 truncate text-title">{vault.content.name}</h1>
-            <Menu
-              align="end"
-              items={menuOf(vault)}
-              trigger={<IconButton icon={DotsThreeIcon} weight="bold" label={t.actions.more} />}
-            />
-          </div>
-        )
+      pageHead={
+        vault && {
+          title: vault.content.name,
+          path: t.places.vaults,
+          onBack: back,
+          menu: menuOf(vault),
+        }
       }
     />
   );

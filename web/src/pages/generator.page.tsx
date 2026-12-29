@@ -13,7 +13,7 @@ import {
 } from '@ismou-workspace/pass-ui';
 import { useLocale } from '@ismou-workspace/translations/react';
 import { Button, GroupTitle, List, SecretRow, Surface } from '@ismou-workspace/ui';
-import { ArrowsClockwiseIcon, CopyIcon, KeyIcon } from '@phosphor-icons/react';
+import { ArrowsClockwiseIcon } from '@phosphor-icons/react';
 import { useGeneratorOptions } from '../features/generator/use-generator-options';
 import { usePassDialogs } from '../features/shell/pass-dialogs';
 import { PassPage } from '../features/shell/pass-page';
@@ -24,7 +24,7 @@ export function GeneratorPage() {
   const g = t.generator;
   return (
     <PassPage place="generator">
-      <div className="mx-auto grid max-w-160 grid-cols-1 gap-4">
+      <div className="grid max-w-140 grid-cols-1 gap-4">
         <Generator />
         <History title={g.recent} />
       </div>
@@ -46,7 +46,6 @@ function Generator() {
       <GeneratedPassword password={password}>
         <Button
           variant="ink"
-          icon={CopyIcon}
           onClick={() =>
             void copy(password).then(() => {
               remember(password);
@@ -59,7 +58,7 @@ function Generator() {
         <Button icon={ArrowsClockwiseIcon} onClick={regenerate}>
           {ui.generator.another}
         </Button>
-        <Button icon={KeyIcon} onClick={() => dialogs.newItem('login', { password })}>
+        <Button onClick={() => dialogs.newItem('login', { password })}>
           {t.generator.saveLogin}
         </Button>
       </GeneratedPassword>

@@ -6,7 +6,7 @@ import {
   type Health,
 } from '@ismou-workspace/pass-contracts/vault';
 import { ItemDetails, ItemHeading } from '@ismou-workspace/pass-ui';
-import { IconButton, Menu, Surface } from '@ismou-workspace/ui';
+import { IconButton, IconButtonGroup, Menu, Surface } from '@ismou-workspace/ui';
 import { DotsThreeIcon, PencilSimpleIcon, StarIcon } from '@phosphor-icons/react';
 import { useEffect, useRef, useState } from 'react';
 import { useMessages } from '../../translations';
@@ -59,29 +59,31 @@ export function ItemReader({
   }
 
   return (
-    <Surface className="grid grid-cols-1 gap-4">
+    <Surface elevation="rest" className="grid grid-cols-1 gap-4">
       <ItemHeading content={item.content}>
-        {live && (
-          <>
-            <IconButton
-              icon={StarIcon}
-              label={t.actions.favouriteShort}
-              aria-pressed={item.content.favorite}
-              weight={item.content.favorite ? 'fill' : 'regular'}
-              onClick={() => void menu.actions.favourite([item], !item.content.favorite)}
-            />
-            <IconButton
-              icon={PencilSimpleIcon}
-              label={t.actions.edit}
-              onClick={() => dialogs.editItem(item)}
-            />
-          </>
-        )}
-        <Menu
-          align="end"
-          items={menu.menuOf(item)}
-          trigger={<IconButton icon={DotsThreeIcon} weight="bold" label={t.actions.more} />}
-        />
+        <IconButtonGroup label={t.actions.more}>
+          {live && (
+            <>
+              <IconButton
+                icon={StarIcon}
+                label={t.actions.favouriteShort}
+                aria-pressed={item.content.favorite}
+                weight={item.content.favorite ? 'fill' : 'regular'}
+                onClick={() => void menu.actions.favourite([item], !item.content.favorite)}
+              />
+              <IconButton
+                icon={PencilSimpleIcon}
+                label={t.actions.edit}
+                onClick={() => dialogs.editItem(item)}
+              />
+            </>
+          )}
+          <Menu
+            align="end"
+            items={menu.menuOf(item)}
+            trigger={<IconButton icon={DotsThreeIcon} weight="bold" label={t.actions.more} />}
+          />
+        </IconButtonGroup>
       </ItemHeading>
       <ItemDetails
         item={item}

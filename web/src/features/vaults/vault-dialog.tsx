@@ -41,10 +41,11 @@ export function VaultDialog({ vault, onClose }: { vault?: DecryptedVault; onClos
         </>
       }
     >
-      <p>{t.vaults.text}</p>
       <form id="pass-vault" noValidate onSubmit={submit} className="grid gap-4">
         <Field
           label={t.vaults.name}
+          placeholder={t.vaults.example}
+          {...(!vault && { help: t.vaults.text })}
           value={name}
           maxLength={100}
           autoComplete="off"

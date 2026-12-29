@@ -2,6 +2,7 @@ import { alertOf, type DecryptedItem, type Health } from '@ismou-workspace/pass-
 import { useAgo, usePassUiMessages } from '@ismou-workspace/pass-ui';
 import { useLocale } from '@ismou-workspace/translations/react';
 import { Notice } from '@ismou-workspace/ui';
+import { TrashIcon } from '@phosphor-icons/react';
 import { useMessages } from '../../translations';
 import { daysLeft } from './item-row';
 
@@ -24,7 +25,11 @@ export function ItemAlert({
 
   if (item.trashedAt) {
     return (
-      <Notice tone="warning" action={{ label: t.actions.restore, onAct: onRestore }}>
+      <Notice
+        tone="warning"
+        icon={TrashIcon}
+        action={{ label: t.actions.restore, onAct: onRestore }}
+      >
         {t.alert.trashed(ago(item.trashedAt), daysLeft(item.trashedAt))}
       </Notice>
     );

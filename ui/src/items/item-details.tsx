@@ -24,7 +24,7 @@ import {
 } from '@phosphor-icons/react';
 import { type ReactNode, useState } from 'react';
 import { usePassUiMessages } from '../translations';
-import { useAgo, useNow } from './item-parts';
+import { useAgo, useItemTitle, useNow } from './item-parts';
 import { LargeTypeDialog } from './large-type-dialog';
 import { PasswordHistoryDialog } from './password-history-dialog';
 
@@ -67,6 +67,7 @@ function Details({
   const t = usePassUiMessages();
   const f = t.items.fields;
   const ago = useAgo();
+  const titleOf = useItemTitle();
   const locale = useLocale();
   const { content } = item;
   // One hidden value at a time.
@@ -80,7 +81,14 @@ function Details({
   function plain(
     label: string,
     value: string,
-    options: { kind?: CopiedKind; long?: boolean; key?: string; buttons?: ReactNode } = {},
+    options: {
+      kind?: CopiedKind;
+      long?: boolean;
+      key?: string;
+      buttons?: ReactNode;
+      /** What is written, when it is not what is copied. */
+      shown?: string;
+    } = {},
   ) {
     if (!value) return null;
     const act = () => copy(value, label, options.kind);
@@ -88,7 +96,7 @@ function Details({
       <PassLine
         key={options.key ?? label}
         label={label}
-        value={value}
+        value={options.shown ?? value}
         long={options.long}
         onPress={() => void act()}
       >
@@ -176,6 +184,7 @@ function Details({
         return plain(f.site, url, {
           kind: 'username',
           key: `site-${index}`,
+          shown: site.hostname,
           buttons: (
             <IconButton
               icon={ArrowSquareOutIcon}
@@ -257,6 +266,7 @@ function Details({
       </p>
       {large && content.type === 'login' && (
         <LargeTypeDialog
+          title={titleOf(content)}
           password={content.password}
           onCopy={() => void copy(content.password, f.password, 'password')}
           onClose={() => setLarge(false)}

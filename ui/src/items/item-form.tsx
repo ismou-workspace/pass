@@ -70,7 +70,13 @@ export function ItemForm({
   const text = (
     key: Key,
     label: string,
-    options: { type?: string; inputMode?: 'numeric'; maxLength?: number; help?: string } = {},
+    options: {
+      type?: string;
+      inputMode?: 'numeric';
+      maxLength?: number;
+      help?: string;
+      placeholder?: string;
+    } = {},
   ) => (
     <Field
       key={key}
@@ -190,22 +196,14 @@ export function ItemForm({
   return (
     <>
       <form id={id} noValidate onSubmit={submit} onKeyDown={onKeyDown} className="grid gap-4">
-        {text('title', f.title, { maxLength: 500 })}
-        {vaults.length > 1 && (
-          <VaultSelect
-            vaults={vaults}
-            value={vaultId}
-            onChange={(next) => {
-              setVaultId(next);
-              change(content, next);
-            }}
-          />
-        )}
+        {text('title', f.title, { maxLength: 500, placeholder: form.titleExample[content.type] })}
 
         {content.type === 'login' && (
           <>
-            {text('username', f.username)}
-            {text('email', f.email, { type: 'email' })}
+            <div className="grid grid-cols-2 gap-3">
+              {text('username', f.username)}
+              {text('email', f.email, { type: 'email' })}
+            </div>
             <Field
               label={f.password}
               type="password"
@@ -305,6 +303,17 @@ export function ItemForm({
         )}
 
         {content.type === 'note' && note}
+
+        {vaults.length > 1 && (
+          <VaultSelect
+            vaults={vaults}
+            value={vaultId}
+            onChange={(next) => {
+              setVaultId(next);
+              change(content, next);
+            }}
+          />
+        )}
 
         <More label={form.more[content.type]} {...(errors.totp && { open: true })}>
           {content.type === 'login' && (

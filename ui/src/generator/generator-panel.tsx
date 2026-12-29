@@ -5,7 +5,16 @@ import {
   type PassphraseLanguage,
   passphraseWordCount,
 } from '@ismou-workspace/pass-contracts/vault';
-import { Field, Segments, Select, Slider, Surface, Switch } from '@ismou-workspace/ui';
+import {
+  Field,
+  Segments,
+  Select,
+  SettingGroup,
+  SettingRow,
+  Slider,
+  Surface,
+  Switch,
+} from '@ismou-workspace/ui';
 import { type ReactNode, useCallback, useState } from 'react';
 import { PasswordStrength } from '../items/item-parts';
 import { usePassUiMessages } from '../translations';
@@ -33,11 +42,11 @@ export function GeneratedPassword({
 }) {
   return (
     <Surface className="grid grid-cols-1 gap-3">
-      <p aria-live="polite" className="wrap-anywhere text-center font-mono text-title">
+      <p aria-live="polite" className="wrap-anywhere text-title">
         {password}
       </p>
       <PasswordStrength password={password} />
-      {children && <div className="flex flex-wrap justify-center gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </Surface>
   );
 }
@@ -61,38 +70,51 @@ export function GeneratorSettings({
   // A short French phrase has one more word than asked: the number shown is the real one.
   const count = words ? passphraseWordCount(options, language) : options.length;
   const lengthLabel = words ? t.wordCount(count) : t.characterCount(count);
+  // Each setting is a row: its name left, its control right; the switches are rows of their own.
   return (
-    <Surface className="grid grid-cols-1 gap-3">
-      <Segments<GeneratorOptions['kind']>
-        full
-        label={t.type}
-        value={options.kind}
-        onChange={(kind) => change({ kind })}
-        options={[
-          { value: 'passphrase', label: t.words },
-          { value: 'password', label: t.characters },
-        ]}
+    <SettingGroup>
+      <SettingRow
+        title={t.type}
+        end={
+          <Segments<GeneratorOptions['kind']>
+            label={t.type}
+            value={options.kind}
+            onChange={(kind) => change({ kind })}
+            options={[
+              { value: 'passphrase', label: t.words },
+              { value: 'password', label: t.characters },
+            ]}
+          />
+        }
       />
-      <div className="grid grid-cols-1 gap-1">
-        <b className="font-medium">{lengthLabel}</b>
-        <Slider
-          label={t.length}
-          min={words ? 3 : 8}
-          max={words ? 12 : 128}
-          value={words ? options.words : options.length}
-          onChange={(value) => change(words ? { words: value } : { length: value })}
-        />
-      </div>
+      <SettingRow
+        title={lengthLabel}
+        end={
+          <Slider
+            label={t.length}
+            min={words ? 3 : 8}
+            max={words ? 12 : 128}
+            value={words ? options.words : options.length}
+            onChange={(value) => change(words ? { words: value } : { length: value })}
+          />
+        }
+      />
       {words ? (
         <>
-          <Select
-            label={t.language}
-            value={options.wordList ?? language}
-            options={[
-              { value: 'en', label: t.english },
-              { value: 'fr', label: t.french },
-            ]}
-            onChange={(wordList) => change({ wordList })}
+          <SettingRow
+            title={t.language}
+            end={
+              <Select
+                shape="pill"
+                label={t.language}
+                value={options.wordList ?? language}
+                options={[
+                  { value: 'en', label: t.english },
+                  { value: 'fr', label: t.french },
+                ]}
+                onChange={(wordList) => change({ wordList })}
+              />
+            }
           />
           <Field
             label={t.separator}
@@ -132,6 +154,6 @@ export function GeneratorSettings({
           />
         </>
       )}
-    </Surface>
+    </SettingGroup>
   );
 }

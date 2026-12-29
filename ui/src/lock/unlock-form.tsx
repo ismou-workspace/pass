@@ -103,7 +103,7 @@ export function UnlockForm({ pinStore, onUnlocked, forgot, pinPrompt }: UnlockFo
               {unlock.error.message}
             </Notice>
           )}
-          <Button type="submit" variant="ink" wide busy={unlock.isPending}>
+          <Button type="submit" variant="ink" size="large" wide busy={unlock.isPending}>
             {t.lock.unlock}
           </Button>
         </>

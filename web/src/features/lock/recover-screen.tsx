@@ -51,6 +51,7 @@ export function RecoverScreen({ onBack }: { onBack: () => void }) {
       <form noValidate onSubmit={submit} className="grid w-full gap-4">
         <Field
           label={t.recover.key}
+          placeholder={t.recover.keyExample}
           value={key}
           autoComplete="off"
           spellCheck={false}

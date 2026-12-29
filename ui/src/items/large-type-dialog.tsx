@@ -7,12 +7,14 @@ function colourOf(character: string): string {
   return /\p{N}/u.test(character) ? 'text-coral-ink' : 'text-tint-ink';
 }
 
-/** A password large, to be read and typed elsewhere. */
+/** A password large, to be read and typed elsewhere, titled with the item's name. */
 export function LargeTypeDialog({
+  title,
   password,
   onCopy,
   onClose,
 }: {
+  title: string;
   password: string;
   onCopy: () => void;
   onClose: () => void;
@@ -23,7 +25,7 @@ export function LargeTypeDialog({
       open
       wide
       onClose={onClose}
-      title={t.items.largeTitle}
+      title={title}
       actions={
         <>
           <Button onClick={onCopy}>{t.items.copy}</Button>
@@ -33,14 +35,14 @@ export function LargeTypeDialog({
         </>
       }
     >
-      <p data-tint="lilac" className="break-all text-center font-mono text-title">
+      <p data-tint="lilac" className="break-all font-mono text-title">
         {[...password].map((character, index) => (
           <span key={index} className={colourOf(character)}>
             {character}
           </span>
         ))}
       </p>
-      <p>{t.items.largeHint}</p>
+      <p className="text-small text-grey">{t.items.largeHint}</p>
     </Dialog>
   );
 }

@@ -125,8 +125,9 @@ export function ImportDialog({ file, onClose }: { file?: File; onClose: () => vo
     onClose();
   }
 
+  // Cancel while choosing or previewing; Close once a run has stopped.
   const close = (
-    <Button onClick={onClose}>{step.name === 'preview' ? t.common.cancel : m.close}</Button>
+    <Button onClick={onClose}>{step.name === 'stopped' ? m.close : t.common.cancel}</Button>
   );
   const title =
     step.name === 'preview'
@@ -194,6 +195,7 @@ export function ImportDialog({ file, onClose }: { file?: File; onClose: () => vo
               <Button busy={step.name === 'reading'} onClick={() => input.current?.click()}>
                 {m.choose}
               </Button>
+              <p>{m.formats}</p>
               <input
                 ref={input}
                 type="file"
@@ -208,7 +210,6 @@ export function ImportDialog({ file, onClose }: { file?: File; onClose: () => vo
               />
             </Drop>
           </div>
-          <p>{m.formats}</p>
         </>
       )}
       {step.name === 'preview' && plan && (

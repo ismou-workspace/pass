@@ -2,7 +2,7 @@ import { AppAccount, usePlatformShortcuts, useUndoable } from '@ismou-workspace/
 import { useVaultSession } from '@ismou-workspace/pass-contracts/client';
 import { ITEM_TYPES } from '@ismou-workspace/pass-contracts/vault';
 import { ITEM_TYPE_ICONS, usePassUiMessages } from '@ismou-workspace/pass-ui';
-import { AppPage, Display, type MenuItem, Words } from '@ismou-workspace/ui';
+import { AppPage, Display, type MenuItem, PageHead, Words } from '@ismou-workspace/ui';
 import { DiceFiveIcon, DownloadSimpleIcon, LockSimpleIcon, VaultIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { useHref, useNavigate } from 'react-router';
@@ -13,6 +13,15 @@ import { PassBar } from './pass-bar';
 import { usePassDialogs } from './pass-dialogs';
 
 export type Place = 'all' | 'vaults' | 'health' | 'generator';
+
+/** A page of one thing (a vault, the trash): back to its place, its name, its three dots. */
+export interface PassPageHead {
+  title: ReactNode;
+  /** The place it goes back to, above the name. */
+  path: string;
+  onBack: () => void;
+  menu?: MenuItem[];
+}
 
 const PLACES: Record<Place, string> = {
   all: PASS_WEB_PATHS.items,
@@ -26,12 +35,15 @@ export function PassPage({
   place,
   shown,
   instead,
+  head,
   children,
 }: {
   place: Place;
   /** What is shown of the items: a type, or the trash. */
   shown?: string;
   instead?: ReactNode;
+  /** In place of the words: the page of one thing. */
+  head?: PassPageHead;
   children: ReactNode;
 }) {
   const t = useMessages();
@@ -111,9 +123,24 @@ export function PassPage({
     },
   ];
 
+  const tools = <Display items={display} active={shown !== undefined} />;
+  const account = <AppAccount />;
+
   return (
     <AppPage
       tint="lilac"
+      {...(head && {
+        head: (
+          <PageHead
+            title={head.title}
+            onBack={head.onBack}
+            path={[{ label: head.path, onSelect: head.onBack }]}
+            {...(head.menu && { menu: head.menu })}
+            tools={tools}
+            account={account}
+          />
+        ),
+      })}
       words={
         <Words
           places={(Object.keys(PLACES) as Place[]).map((id) => ({
@@ -125,8 +152,8 @@ export function PassPage({
           onSelect={(id) => navigate(PLACES[id as Place])}
         />
       }
-      tools={<Display items={display} active={shown !== undefined} />}
-      account={<AppAccount />}
+      tools={tools}
+      account={account}
       bar={<PassBar add={{ label: t.frame.add, items: add }} instead={instead} />}
     >
       {children}

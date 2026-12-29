@@ -26,6 +26,15 @@ export function useItemTitle(): (content: ItemContent) => string {
   return (content) => content.title.trim() || t.items.untitled;
 }
 
+/** The pastels an item's picture takes: one per item, from its title, so it stays the same. */
+const ITEM_TINTS = ['mint', 'blue', 'peach', 'coral'] as const;
+
+function tintOf(title: string) {
+  let hash = 0;
+  for (const char of title) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
+  return ITEM_TINTS[hash % ITEM_TINTS.length];
+}
+
 /**
  * The picture of an item: a login, its site's icon, else its first letter; anything else, its
  * type's icon. `icons` is what the settings say, for a page that holds no vault key.
@@ -33,10 +42,11 @@ export function useItemTitle(): (content: ItemContent) => string {
 export function useItemMedia(content: ItemContent, icons?: boolean): MediaProps {
   const titleOf = useItemTitle();
   const icon = useSiteIcon(siteIconHostOf(content), icons);
-  if (content.type !== 'login') return { icon: ITEM_TYPE_ICONS[content.type], tint: 'lilac' };
+  const tint = tintOf(titleOf(content));
+  if (content.type !== 'login') return { icon: ITEM_TYPE_ICONS[content.type], tint };
   if (icon) return { image: icon };
   const name = content.urls.map(siteOf).find(Boolean)?.name ?? titleOf(content);
-  return { person: { name, thing: 'lilac' } };
+  return { person: { name, thing: tint } };
 }
 
 /** An item's picture, title and type, heading what it holds. */

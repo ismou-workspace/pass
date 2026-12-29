@@ -104,26 +104,6 @@ export function HealthPage() {
     }
     const list = (
       <div className="grid grid-cols-1 gap-3">
-        <Summary
-          value={Math.round((health.strong / health.total) * 100)}
-          title={t.health.title(health.strong, health.total)}
-          detail={`${checkedAt ? t.health.checked(ago(checkedAt)) : t.health.never} ${t.health.text}`}
-          action={{
-            label: check.isPending ? t.health.checking : t.health.check,
-            onAct: () => {
-              if (!check.isPending) check.mutate();
-            },
-          }}
-        />
-        {check.isError && (
-          <Notice
-            tone="warning"
-            title={t.health.failedTitle}
-            action={{ label: t.common.retry, onAct: () => check.mutate() }}
-          >
-            {t.health.failedText}
-          </Notice>
-        )}
         {groups.length === 0 && (
           <Empty title={t.health.good}>
             {checkedAt ? t.health.goodText : t.health.goodUnchecked}
@@ -149,24 +129,47 @@ export function HealthPage() {
         ))}
       </div>
     );
+    // The score is the page's head: a full-width card, above the list and the reading pane.
     return (
-      <Split
-        list={list}
-        onBack={() => location.change({ item: undefined })}
-        reading={
-          open && (
-            <ItemReader
-              item={open}
-              vaults={data.vaults}
-              vaultName={
-                data.vaults.find((vault) => vault.id === data.vaultIdOf(open))?.content.name
-              }
-              health={health}
-              menu={menu}
-            />
-          )
-        }
-      />
+      <div className="grid grid-cols-1 gap-3">
+        <Summary
+          value={Math.round((health.strong / health.total) * 100)}
+          title={t.health.title(health.strong, health.total)}
+          detail={`${checkedAt ? t.health.checked(ago(checkedAt)) : t.health.never} ${t.health.text}`}
+          action={{
+            label: check.isPending ? t.health.checking : t.health.check,
+            onAct: () => {
+              if (!check.isPending) check.mutate();
+            },
+          }}
+        />
+        {check.isError && (
+          <Notice
+            tone="warning"
+            title={t.health.failedTitle}
+            action={{ label: t.common.retry, onAct: () => check.mutate() }}
+          >
+            {t.health.failedText}
+          </Notice>
+        )}
+        <Split
+          list={list}
+          onBack={() => location.change({ item: undefined })}
+          reading={
+            open && (
+              <ItemReader
+                item={open}
+                vaults={data.vaults}
+                vaultName={
+                  data.vaults.find((vault) => vault.id === data.vaultIdOf(open))?.content.name
+                }
+                health={health}
+                menu={menu}
+              />
+            )
+          }
+        />
+      </div>
     );
   }
 

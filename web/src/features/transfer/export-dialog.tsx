@@ -19,9 +19,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const check = useCheckPassword();
   const [kind, setKind] = useState<'json' | 'csv'>('json');
   const [password, setPassword] = useState('');
+  const [missing, setMissing] = useState(false);
 
   function submit(event: FormEvent) {
     event.preventDefault();
+    setMissing(!password);
     if (!password || data.pending) return;
     check.mutate(password, {
       onSuccess: () => {
@@ -51,7 +53,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             form="pass-export"
             variant="ink"
             busy={check.isPending}
-            disabled={!password || data.pending}
+            disabled={data.pending}
           >
             {m.export}
           </Button>
@@ -61,7 +63,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       <Notice tone="warning" title={m.warning} />
       <form id="pass-export" noValidate onSubmit={submit} className="grid gap-4">
         <fieldset className="grid gap-1">
-          <legend className="sr-only">{m.kind}</legend>
+          <legend className="font-medium">{m.kind}</legend>
           {(['json', 'csv'] as const).map((value) => (
             <Radio
               key={value}
@@ -81,7 +83,13 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           type="password"
           autoComplete="current-password"
           value={password}
-          error={check.error instanceof WrongPasswordError ? ui.lock.wrong : undefined}
+          error={
+            missing && !password
+              ? ui.lock.enter
+              : check.error instanceof WrongPasswordError
+                ? ui.lock.wrong
+                : undefined
+          }
           onChange={(event) => setPassword(event.target.value)}
         />
         {check.error && !(check.error instanceof WrongPasswordError) && (

@@ -31,7 +31,7 @@ import { useMessages } from '../../translations';
 import { useHealth } from '../health/use-health';
 import { RecoveryKeyDialog } from '../settings/security-dialogs';
 import { usePassDialogs } from '../shell/pass-dialogs';
-import { PassPage, type Place } from '../shell/pass-page';
+import { PassPage, type PassPageHead, type Place } from '../shell/pass-page';
 import { ItemReader } from './item-reader';
 import { ItemRow } from './item-row';
 import { useIsPhone } from './use-is-phone';
@@ -66,11 +66,14 @@ export function ItemsView({
   view,
   place,
   head,
+  pageHead,
 }: {
   view: ItemsViewKind;
   place: Place;
-  /** What heads the list: the vault's name, the trash's words. */
+  /** What heads the list: the trash's words. */
   head?: ReactNode;
+  /** The page's head in place of the words: a vault's name, the trash. */
+  pageHead?: PassPageHead;
 }) {
   const t = useMessages();
   const ui = usePassUiMessages();
@@ -314,9 +317,8 @@ export function ItemsView({
     }
     const nothing = ordered.length === 0 && !gone;
     const empty = nothing ? emptyWords() : undefined;
-    const listPane = (
-      <div className="grid grid-cols-1 gap-3">
-        {head}
+    const notices = (
+      <>
         {!online && <Notice tone="warning">{t.list.offline}</Notice>}
         {recovered && (
           <Notice
@@ -332,39 +334,57 @@ export function ItemsView({
             {t.list.unreadableText}
           </Notice>
         )}
-        {search ? (
-          <SearchFacets
-            query={search}
-            onClear={() => location.change({ q: undefined, type: undefined })}
-            selected={type ?? 'all'}
-            onSelect={(id) => location.change({ type: id === 'all' ? undefined : id })}
-            families={[
-              { id: 'all', label: t.frame.everything, count: found.length },
-              ...ITEM_TYPES.map((one) => ({
-                id: one,
-                label: ui.items.plural[one],
-                count: found.filter((item) => item.content.type === one).length,
-              })),
+      </>
+    );
+    // Nothing found: no filters to narrow it, unless a type is chosen to be cleared.
+    const facets =
+      nothing && !type ? null : search ? (
+        <SearchFacets
+          query={search}
+          onClear={() => location.change({ q: undefined, type: undefined })}
+          selected={type ?? 'all'}
+          onSelect={(id) => location.change({ type: id === 'all' ? undefined : id })}
+          families={[
+            { id: 'all', label: t.frame.everything, count: found.length },
+            ...ITEM_TYPES.map((one) => ({
+              id: one,
+              label: ui.items.plural[one],
+              count: found.filter((item) => item.content.type === one).length,
+            })),
+          ]}
+        />
+      ) : (
+        type && (
+          <FilterTags
+            tags={[
+              {
+                id: type,
+                label: ui.items.plural[type],
+                onRemove: () => location.change({ type: undefined }),
+              },
             ]}
           />
-        ) : (
-          type && (
-            <FilterTags
-              tags={[
-                {
-                  id: type,
-                  label: ui.items.plural[type],
-                  onRemove: () => location.change({ type: undefined }),
-                },
-              ]}
-            />
-          )
-        )}
-        {empty ? (
+        )
+      );
+    // Nothing found: the words fill the page, as the page of a thing does, not the list's column.
+    if (empty) {
+      return (
+        <div className="grid grid-cols-1 gap-3">
+          {head}
+          {notices}
+          {facets}
           <Empty title={empty.title} action={empty.action}>
             {empty.text}
           </Empty>
-        ) : favourites.length > 0 ? (
+        </div>
+      );
+    }
+    const listPane = (
+      <div className="grid grid-cols-1 gap-3">
+        {head}
+        {notices}
+        {facets}
+        {favourites.length > 0 ? (
           <div>
             <GroupTitle>{t.list.favourites}</GroupTitle>
             {list(favourites)}
@@ -419,6 +439,7 @@ export function ItemsView({
         {(drop) => (
           <PassPage
             place={place}
+            {...(pageHead && { head: pageHead })}
             {...(trash ? { shown: 'trash' } : type && { shown: type })}
             instead={
               drop ??
