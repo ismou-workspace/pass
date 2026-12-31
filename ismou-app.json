@@ -2,7 +2,7 @@
   "id": "pass",
   "name": "Pass",
   "description": "Your passwords, codes and passkeys, end-to-end encrypted, filled in by its browser extension.",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "icon": "icon.svg",
   "format": 1,
   "platform": "1.2.0",
