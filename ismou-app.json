@@ -5,10 +5,10 @@
   "version": "1.0.5",
   "icon": "icon.svg",
   "format": 1,
-  "platform": "1.2.0",
+  "platform": "1.3.0",
   "runtime": 1,
   "bundle": {
-    "url": "https://github.com/ismou-workspace/pass/releases/download/v1.0.4/ismou-pass-1.0.4.tar.gz",
-    "sha256": "9f1324ecc86a4fad63397e1c18976ddc2c3525cdcdfba1288458bbc91b39943c"
+    "url": "https://github.com/ismou-workspace/pass/releases/download/v1.0.5/ismou-pass-1.0.5.tar.gz",
+    "sha256": "171083d72c15fab4505fb2b4556339ea02e4816b1c8db7e637aa233e5e8e82dd"
   }
 }
